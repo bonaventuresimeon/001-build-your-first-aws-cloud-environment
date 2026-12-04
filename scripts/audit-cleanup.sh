@@ -4,10 +4,10 @@ set -Eeuo pipefail
 usage() {
   cat <<'USAGE'
 Usage:
-  bash scripts/audit-cleanup.sh --stack-name portfolio-001-network --region us-east-1 --expected-account-id 123456789012
+  bash scripts/audit-cleanup.sh --stack-name aws-network-foundation-001-prod --region us-east-1 --expected-account-id 123456789012
 
 Read-only audit. Verifies CloudFormation deletion records and checks for surviving
-AWS resources tagged PortfolioSequence=001 in the selected Region.
+AWS resources tagged ReleaseId=aws-network-foundation-001 in the selected Region.
 USAGE
 }
 
@@ -25,7 +25,7 @@ while (($#)); do
   esac
 done
 
-[[ "$STACK_NAME" =~ ^portfolio-001-[a-z0-9-]{1,96}$ ]] || { echo "ERROR: valid --stack-name is required." >&2; exit 2; }
+[[ "$STACK_NAME" =~ ^aws-network-foundation-001-[a-z0-9-]{1,80}$ ]] || { echo "ERROR: valid --stack-name is required." >&2; exit 2; }
 [[ -n "$REGION" ]] || { echo "ERROR: pass --region or set AWS_REGION." >&2; exit 2; }
 [[ "$EXPECTED_ACCOUNT_ID" =~ ^[0-9]{12}$ ]] || { echo "ERROR: a 12-digit --expected-account-id is required." >&2; exit 2; }
 command -v aws >/dev/null 2>&1 || { echo "ERROR: AWS CLI v2 is required." >&2; exit 1; }
@@ -61,7 +61,7 @@ check_empty() {
   local query="$2"
   shift 2
   local result
-  result="$("$@" --region "$REGION" --filters "Name=tag:PortfolioSequence,Values=001" --query "$query" --output json)"
+  result="$("$@" --region "$REGION" --filters "Name=tag:ReleaseId,Values=aws-network-foundation-001" --query "$query" --output json)"
   python3 -c '
 import json, sys
 label = sys.argv[1]
@@ -83,6 +83,21 @@ check_empty "EC2 instances" "Reservations[].Instances[].InstanceId" aws ec2 desc
 check_empty "EBS volumes" "Volumes[].VolumeId" aws ec2 describe-volumes
 check_empty "network interfaces" "NetworkInterfaces[].NetworkInterfaceId" aws ec2 describe-network-interfaces
 check_empty "Elastic IP addresses" "Addresses[].AllocationId" aws ec2 describe-addresses
+
+TAGGED_RELEASE_RESOURCES="$(aws resourcegroupstaggingapi get-resources \\
+  --tag-filters Key=ReleaseId,Values=aws-network-foundation-001 \\
+  --resources-per-page 100 \\
+  --output json)"
+python3 -c '
+import json, sys
+items = json.load(sys.stdin).get("ResourceTagMappingList", [])
+if items:
+    print("FAIL: release-tagged resources remain:")
+    for item in items:
+        print("  {}".format(item.get("ResourceARN", "unknown ARN")))
+    raise SystemExit(1)
+print("PASS: Resource Groups Tagging API reports no active resources with the release ID.")
+' <<<"$TAGGED_RELEASE_RESOURCES"
 
 echo "PASS: CloudFormation records and tagged regional resource inventory are clear."
 echo "Review the AWS Billing console after its reporting delay; this audit does not certify an account-wide zero bill."
