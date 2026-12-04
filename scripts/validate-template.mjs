@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import assert from 'node:assert/strict';
 
 const templatePath = fileURLToPath(new URL('../infra/network-baseline.json', import.meta.url));
 let template;
@@ -12,22 +11,34 @@ try {
 }
 
 const resources = template.Resources ?? {};
+const issues = [];
 const required = [
-  'VPC',
-  'PublicSubnetAzA', 'PublicSubnetAzB',
-  'PrivateSubnetAzA', 'PrivateSubnetAzB',
-  'InternetGateway', 'AttachInternetGateway',
+  'VPC', 'InternetGateway', 'AttachInternetGateway',
+  'PublicSubnetAzA', 'PublicSubnetAzB', 'PrivateSubnetAzA', 'PrivateSubnetAzB',
   'PublicRouteTable', 'PublicDefaultRoute',
   'PublicSubnetAzAAssociation', 'PublicSubnetAzBAssociation',
   'PrivateRouteTableAzA', 'PrivateRouteTableAzB',
   'PrivateSubnetAzAAssociation', 'PrivateSubnetAzBAssociation',
   'PrivateS3Endpoint', 'WorkloadSecurityGroup'
 ];
-const missing = required.filter(name => !resources[name]);
-const issues = [];
-
+for (const name of required) if (!resources[name]) issues.push('missing required resource: ' + name);
 if (template.AWSTemplateFormatVersion !== '2010-09-09') issues.push('unexpected CloudFormation template version');
-if (missing.length) issues.push('missing resources: ' + missing.join(', '));
+
+const parameters = template.Parameters ?? {};
+for (const name of ['AvailabilityZoneA', 'AvailabilityZoneB']) {
+  if (parameters[name]?.Type !== 'AWS::EC2::AvailabilityZone::Name') {
+    issues.push(name + ' must use the AWS Availability Zone parameter type');
+  }
+}
+const azRule = template.Rules?.DistinctAvailabilityZones?.Assertions?.[0]?.Assert;
+if (JSON.stringify(azRule) !== JSON.stringify({
+  'Fn::Not': [{
+    'Fn::Equals': [
+      {'Ref':'AvailabilityZoneA'},
+      {'Ref':'AvailabilityZoneB'}
+    ]
+  }]
+})) issues.push('CloudFormation must reject duplicate Availability Zone selections');
 
 function ipv4ToInt(address) {
   const octets = address.split('.').map(Number);
@@ -37,7 +48,7 @@ function ipv4ToInt(address) {
   return octets.reduce((value, octet) => (value * 256) + octet, 0);
 }
 function cidrRange(cidr) {
-  const [address, prefixText] = cidr.split('/');
+  const [address, prefixText] = String(cidr).split('/');
   const prefix = Number(prefixText);
   if (!Number.isInteger(prefix) || prefix < 0 || prefix > 32) throw new Error('invalid CIDR prefix: ' + cidr);
   const addressInt = ipv4ToInt(address);
@@ -47,29 +58,28 @@ function cidrRange(cidr) {
   return [start, start + size - 1];
 }
 
-const vpcCidr = resources.VPC?.Properties?.CidrBlock;
-const subnetSpecs = [
-  ['PublicSubnetAzA', '10.20.1.0/24', 0, true],
-  ['PublicSubnetAzB', '10.20.2.0/24', 1, true],
-  ['PrivateSubnetAzA', '10.20.101.0/24', 0, false],
-  ['PrivateSubnetAzB', '10.20.102.0/24', 1, false]
-];
 try {
-  const [vpcStart, vpcEnd] = cidrRange(vpcCidr);
+  const [vpcStart, vpcEnd] = cidrRange(resources.VPC?.Properties?.CidrBlock);
+  const specs = [
+    ['PublicSubnetAzA','10.20.1.0/24','AvailabilityZoneA'],
+    ['PublicSubnetAzB','10.20.2.0/24','AvailabilityZoneB'],
+    ['PrivateSubnetAzA','10.20.101.0/24','AvailabilityZoneA'],
+    ['PrivateSubnetAzB','10.20.102.0/24','AvailabilityZoneB']
+  ];
   const ranges = [];
-  for (const [name, expectedCidr, azIndex, publicSubnet] of subnetSpecs) {
+  for (const [name, cidr, azParameter] of specs) {
     const props = resources[name]?.Properties;
     if (!props) continue;
-    if (props.CidrBlock !== expectedCidr) issues.push(name + ' CIDR does not match the architecture');
+    if (props.CidrBlock !== cidr) issues.push(name + ' CIDR does not match the approved address plan');
     if (props.VpcId?.Ref !== 'VPC') issues.push(name + ' must reference the VPC');
-    if (props.AvailabilityZone?.['Fn::Select']?.[0] !== azIndex) issues.push(name + ' Availability Zone selection is incorrect');
-    if (props.MapPublicIpOnLaunch !== publicSubnet) issues.push(name + ' public IP assignment setting is incorrect');
-    const [start, end] = cidrRange(props.CidrBlock);
-    if (start < vpcStart || end > vpcEnd) issues.push(name + ' CIDR is outside the VPC range');
-    ranges.push({ name, start, end });
+    if (props.AvailabilityZone?.Ref !== azParameter) issues.push(name + ' must reference ' + azParameter);
+    if (props.MapPublicIpOnLaunch !== false) issues.push(name + ' must not auto-assign public IPv4 addresses');
+    const [start,end] = cidrRange(props.CidrBlock);
+    if (start < vpcStart || end > vpcEnd) issues.push(name + ' CIDR falls outside the VPC range');
+    ranges.push({name,start,end});
   }
-  for (let i = 0; i < ranges.length; i++) {
-    for (let j = i + 1; j < ranges.length; j++) {
+  for (let i=0;i<ranges.length;i++) {
+    for (let j=i+1;j<ranges.length;j++) {
       if (ranges[i].start <= ranges[j].end && ranges[j].start <= ranges[i].end) {
         issues.push('overlapping subnet CIDRs: ' + ranges[i].name + ' and ' + ranges[j].name);
       }
@@ -80,43 +90,59 @@ try {
 }
 
 const publicRoute = resources.PublicDefaultRoute?.Properties;
-if (publicRoute?.DestinationCidrBlock !== '0.0.0.0/0' || publicRoute?.GatewayId?.Ref !== 'InternetGateway') {
-  issues.push('public default route must target the Internet Gateway');
+if (publicRoute?.DestinationCidrBlock !== '0.0.0.0/0' || publicRoute?.GatewayId?.Ref !== 'InternetGateway' ||
+    publicRoute?.RouteTableId?.Ref !== 'PublicRouteTable') {
+  issues.push('public default route must use the Internet Gateway and public route table');
 }
-if (publicRoute?.RouteTableId?.Ref !== 'PublicRouteTable') issues.push('public default route must use PublicRouteTable');
-
-const expectedAssociations = [
-  ['PublicSubnetAzAAssociation', 'PublicSubnetAzA', 'PublicRouteTable'],
-  ['PublicSubnetAzBAssociation', 'PublicSubnetAzB', 'PublicRouteTable'],
-  ['PrivateSubnetAzAAssociation', 'PrivateSubnetAzA', 'PrivateRouteTableAzA'],
-  ['PrivateSubnetAzBAssociation', 'PrivateSubnetAzB', 'PrivateRouteTableAzB']
+const associationSpecs = [
+  ['PublicSubnetAzAAssociation','PublicSubnetAzA','PublicRouteTable'],
+  ['PublicSubnetAzBAssociation','PublicSubnetAzB','PublicRouteTable'],
+  ['PrivateSubnetAzAAssociation','PrivateSubnetAzA','PrivateRouteTableAzA'],
+  ['PrivateSubnetAzBAssociation','PrivateSubnetAzB','PrivateRouteTableAzB']
 ];
-for (const [name, subnet, routeTable] of expectedAssociations) {
+for (const [name,subnet,routeTable] of associationSpecs) {
   const props = resources[name]?.Properties;
   if (props?.SubnetId?.Ref !== subnet || props?.RouteTableId?.Ref !== routeTable) {
     issues.push(name + ' has an invalid subnet/route-table association');
   }
+}
+const internetRoutes = Object.values(resources).filter(item => item.Type === 'AWS::EC2::Route');
+if (internetRoutes.length !== 1 || internetRoutes[0].Properties?.RouteTableId?.Ref !== 'PublicRouteTable') {
+  issues.push('only the public route table may contain a default internet route');
 }
 
 const endpoint = resources.PrivateS3Endpoint?.Properties;
 if (endpoint?.VpcEndpointType !== 'Gateway') issues.push('private S3 access must use a gateway endpoint');
 const serviceName = endpoint?.ServiceName?.['Fn::Sub'] ?? '';
 if (!serviceName.startsWith('com.amazonaws.') || !serviceName.endsWith('.s3')) issues.push('S3 gateway endpoint service name is invalid');
-const endpointRouteTables = new Set((endpoint?.RouteTableIds ?? []).map(x => x.Ref));
-if (endpointRouteTables.size !== 2 || !endpointRouteTables.has('PrivateRouteTableAzA') || !endpointRouteTables.has('PrivateRouteTableAzB')) {
-  issues.push('S3 gateway endpoint must associate with both private route tables');
+const endpointTables = new Set((endpoint?.RouteTableIds ?? []).map(x => x.Ref));
+if (endpointTables.size !== 2 || !endpointTables.has('PrivateRouteTableAzA') || !endpointTables.has('PrivateRouteTableAzB')) {
+  issues.push('S3 gateway endpoint must use both private route tables');
 }
 
-const sg = resources.WorkloadSecurityGroup?.Properties;
-if (!Array.isArray(sg?.SecurityGroupIngress) || sg.SecurityGroupIngress.length !== 0) issues.push('workload security group must have no ingress rules');
-if (!Array.isArray(sg?.SecurityGroupEgress) || sg.SecurityGroupEgress.length !== 0) issues.push('workload security group must have no egress rules');
+const securityGroup = resources.WorkloadSecurityGroup?.Properties;
+if (!Array.isArray(securityGroup?.SecurityGroupIngress) || securityGroup.SecurityGroupIngress.length !== 0) {
+  issues.push('workload security group must have no ingress rules');
+}
+if (!Array.isArray(securityGroup?.SecurityGroupEgress) || securityGroup.SecurityGroupEgress.length !== 0) {
+  issues.push('workload security group must have no egress rules');
+}
 
 const prohibited = new Set([
-  'AWS::EC2::Instance', 'AWS::EC2::NatGateway', 'AWS::RDS::DBInstance',
-  'AWS::ElasticLoadBalancingV2::LoadBalancer', 'AWS::EC2::EIP'
+  'AWS::EC2::Instance','AWS::EC2::NatGateway','AWS::RDS::DBInstance',
+  'AWS::ElasticLoadBalancingV2::LoadBalancer','AWS::EC2::EIP'
 ]);
-const prohibitedResources = Object.entries(resources).filter(([, item]) => prohibited.has(item.Type));
-if (prohibitedResources.length) issues.push('out-of-scope resources: ' + prohibitedResources.map(([name]) => name).join(', '));
+const foundProhibited = Object.entries(resources).filter(([,item]) => prohibited.has(item.Type));
+if (foundProhibited.length) issues.push('out-of-scope resources: ' + foundProhibited.map(([name])=>name).join(', '));
+for (const [name,item] of Object.entries(resources)) {
+  const tags = item.Properties?.Tags ?? [];
+  if (['VPC','PublicSubnetAzA','PublicSubnetAzB','PrivateSubnetAzA','PrivateSubnetAzB','InternetGateway',
+       'PublicRouteTable','PrivateRouteTableAzA','PrivateRouteTableAzB','PrivateS3Endpoint','WorkloadSecurityGroup'].includes(name)) {
+    if (!tags.some(tag=>tag.Key==='PortfolioSequence' && tag.Value==='001')) {
+      issues.push(name + ' must carry PortfolioSequence=001 for safe cleanup inventory');
+    }
+  }
+}
 if (/AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9_]{20,}/.test(JSON.stringify(template))) {
   issues.push('credential-like content found');
 }
@@ -125,5 +151,5 @@ if (issues.length) {
   for (const issue of issues) console.error('FAIL:', issue);
   process.exit(1);
 }
-console.log('PASS: two-AZ subnets, CIDR boundaries, route associations, S3 gateway endpoint, deny-all security group, and resource scope.');
-console.log('NOTE: structural validation only; AWS CloudFormation service-side validation is a separate release gate.');
+console.log('PASS: two-AZ topology, distinct AZ parameters, subnet CIDRs, routing, S3 gateway endpoint, deny-all security group, release tags, and resource scope.');
+console.log('NOTE: structural validation only; AWS CloudFormation service-side validation remains a separate release gate.');
