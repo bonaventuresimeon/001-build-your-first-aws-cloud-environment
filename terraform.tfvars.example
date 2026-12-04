@@ -1,0 +1,5 @@
+aws_region   = "us-east-1"
+aws_profile  = ""
+project_name = "first-cloud-environment"
+environment  = "lab"
+vpc_cidr     = "10.20.0.0/16"
