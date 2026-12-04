@@ -155,10 +155,11 @@ bash scripts/deploy.sh \
   --region "$AWS_REGION" \
   --execute \
   --acknowledge-potential-charges \
-  --expected-account-id 123456789012
+  --expected-account-id 123456789012 \
+  --change-set-arn CHANGE_SET_ARN
 ```
 
-Replace the account ID with the exact 12-digit account ID verified through your own AWS session. Do not send credentials to anyone. This script validates the template with AWS and then invokes CloudFormation deployment. The apply operation generates its own change set; inspect the current change set immediately before execution and do not proceed if it differs from the reviewed plan.
+Replace the account ID and change-set ARN with the exact values verified through your own AWS session. Do not send credentials to anyone. The script checks the change set's stack name, account, Region, status, and execution availability, then executes that exact reviewed change set. It does not silently create a replacement change set during execution.
 
 ## Verify the deployed network
 
@@ -238,7 +239,7 @@ See [Security and threat model](docs/security-threat-model.md).
 
 ## Cost controls
 
-The template avoids compute, NAT Gateway, load balancer, database, Elastic IP, and paid interface endpoint resources. AWS pricing can change and other usage may still incur charges, including data transfer or services already active in the account. The S3 gateway endpoint is a gateway endpoint rather than a billed interface endpoint; review current regional pricing before deployment. AWS Budgets and alerts notify but do not impose a hard spending cap.
+The template avoids compute, NAT Gateway, load balancer, database, Elastic IP, and paid interface endpoint resources. AWS pricing can change and other usage may still incur charges, including data transfer or services already active in the account. AWS states that gateway endpoints have no additional endpoint charge, and that creating and using a VPC itself has no additional charge; data transfer and other AWS services can still incur charges. Review current regional pricing before deployment. See [AWS gateway endpoint pricing](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html) and the [Amazon VPC FAQ billing guidance](https://aws.amazon.com/vpc/faqs/). AWS Budgets and alerts notify but do not impose a hard spending cap.
 
 See [Cost and cleanup controls](docs/cost-and-cleanup.md).
 
