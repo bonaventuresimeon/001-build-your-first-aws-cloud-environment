@@ -1,0 +1,28 @@
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share proposals that improve the learning experience, architecture, security, or operations.
+        Suggestions are reviewed; submission does not guarantee implementation.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem or opportunity did you identify?
+      description: Explain the learner or operator need.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What change do you suggest?
+      description: Describe the proposed feature, documentation, or architecture change.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Benefits, risks, and possible AWS costs
+      description: Mention security, maintainability, cost, and beginner-friendliness.
+    validations:
+      required: true
