@@ -89,8 +89,8 @@ data = json.load(sys.stdin)
 checks = [
     (data.get("StackName") == expected_stack, "change set stack name mismatch"),
     (data.get("ChangeSetId") == expected_arn, "change set ARN mismatch"),
-    (data.get("Status") == "CREATE_COMPLETE", "change set is not CREATE_COMPLETE"),
-    (data.get("ExecutionStatus") == "AVAILABLE", "change set is not AVAILABLE"),
+    (data.get("Status") in ("CREATE_COMPLETE", "FAILED"), "change set is not a complete or failed, unexecuted plan"),
+    (data.get("ExecutionStatus") in ("AVAILABLE", "UNAVAILABLE"), "change set is not an unexecuted plan"),
     (data.get("ChangeSetType") == "CREATE", "only initial CREATE change sets can be cancelled by this command"),
     (f":{expected_region}:{expected_account}:changeSet/" in data.get("ChangeSetId", ""), "change set account or Region mismatch"),
     (f":{expected_region}:{expected_account}:stack/" in data.get("StackId", ""), "change set stack account or Region mismatch")
