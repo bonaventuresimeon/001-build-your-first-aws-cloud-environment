@@ -122,7 +122,8 @@ To ask AWS CloudFormation to create a non-executed change set for review:
 bash scripts/deploy.sh \
   --stack-name aws-network-foundation-001-prod \
   --region "$AWS_REGION" \
-  --plan
+  --plan \
+  --expected-account-id 123456789012
 ```
 
 This contacts AWS but does not create the VPC or subnet resources. Inspect the generated change set:
