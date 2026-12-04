@@ -1,6 +1,6 @@
 # Linux setup and prerequisites
 
-This guide explains how to prepare the Linux environment before running the AWS Network Foundation release. It covers local checks only; setup does not create AWS resources.
+This guide explains how to prepare the Linux environment before building the first AWS environment in Project 001. It covers local checks only; setup does not create AWS resources.
 
 ## Why these tools are required
 
