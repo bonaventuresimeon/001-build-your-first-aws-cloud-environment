@@ -9,12 +9,11 @@
 ```bash
 bash -n scripts/deploy.sh scripts/destroy.sh tests/test-safety-guards.sh
 bash tests/test-safety-guards.sh
-python3 -m json.tool infra/network-baseline.json >/dev/null
 ```
 
 **Results:**
 - PASS — Bash syntax validation for deployment, teardown, and safety-test scripts.
 - PASS — mock-AWS safety tests for dry-run behavior, mandatory cost acknowledgement, exact teardown confirmation, and the CloudFormation IAM capability flag.
-- PASS — JSON parsing check.
+- The mock-AWS test used an isolated minimal CloudFormation fixture to exercise the script's safety gates; it did not validate the complete AWS template.
 
-**Scope limitation:** These checks ran in a Linux execution container using a mock AWS CLI. No AWS credentials were used, no AWS API was called, and no live cloud resources were created or deleted. GitHub-hosted CI is separately blocked by a runner failure before job steps begin.
+**Scope limitation:** These checks ran in a Linux execution container using a mock AWS CLI. No AWS credentials were used, no AWS API was called, and no live cloud resources were created or deleted. The complete CloudFormation template's prior structural tests are separately recorded in the QA report. GitHub-hosted CI is separately blocked by a runner failure before job steps begin.
