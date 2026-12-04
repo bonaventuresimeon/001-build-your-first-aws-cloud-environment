@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# PURPOSE: delete the specifically named AWS network stack after verifying account
+# identity and release ownership, then run a read-only residual-resource audit.
+# WHY: temporary infrastructure needs a controlled removal path to prevent resources
+# and possible usage charges from being left behind after validation.
+# DEFAULT MODE: prints the deletion target only. EXECUTION MODE: verifies account,
+# release tags, explicit flags, CLI name confirmation and interactive confirmation.
+# SIDE EFFECTS: sends a permanent CloudFormation delete-stack request.
+# Do not use for an enduring network with active application dependencies.
 set -Eeuo pipefail
 
 usage() {
@@ -34,6 +42,7 @@ done
 [[ -n "$REGION" ]] || { echo "ERROR: pass --region or set AWS_REGION." >&2; exit 2; }
 
 echo "Deletion target: CloudFormation stack '$STACK_NAME' in '$REGION'."
+# Default mode deliberately makes no AWS API calls and changes no infrastructure.
 if [[ "$EXECUTE" != "true" ]]; then
   echo "PREFLIGHT ONLY: no AWS API calls and no resources deleted."
   echo "To proceed, supply --expected-account-id, --execute, and --confirm-stack-name '$STACK_NAME'."
@@ -58,6 +67,7 @@ ACTUAL_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text -
 }
 echo "Verified AWS account: $ACTUAL_ACCOUNT_ID"
 
+# A matching name is not enough: check release ownership tags before deletion.
 STACK_TAGS="$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$REGION" --query 'Stacks[0].Tags' --output json)"
 python3 -c '
 import json, sys
@@ -79,6 +89,7 @@ read -r -p "Type the exact stack name to authorize deletion: " typed_name
   exit 1
 }
 
+# DESTRUCTIVE BOUNDARY: all identity and operator confirmations have passed.
 aws cloudformation delete-stack --stack-name "$STACK_NAME" --region "$REGION"
 if ! aws cloudformation wait stack-delete-complete --stack-name "$STACK_NAME" --region "$REGION"; then
   echo "ERROR: CloudFormation deletion did not complete. Inspect stack events and retained resources." >&2
@@ -87,6 +98,7 @@ fi
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 echo "CloudFormation reports stack deletion complete. Starting read-only residual-resource audit."
+# Stack deletion is not proof of full cleanup. Run the separate read-only residual audit.
 bash "$ROOT_DIR/scripts/audit-cleanup.sh" \
   --stack-name "$STACK_NAME" \
   --region "$REGION" \
