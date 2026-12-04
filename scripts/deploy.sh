@@ -194,12 +194,13 @@ CHANGE_SET_JSON="$(aws cloudformation describe-change-set \
 
 CHANGE_SET_TYPE="$(python3 -c '
 import json, sys
-expected_stack, expected_account, expected_region = sys.argv[1:]
+expected_stack, expected_account, expected_region, expected_change_set_arn = sys.argv[1:]
 change_set = json.load(sys.stdin)
 change_set_arn = change_set.get("ChangeSetId", "")
 stack_arn = change_set.get("StackId", "")
 checks = [
     (change_set.get("StackName") == expected_stack, "stack name mismatch"),
+    (change_set_arn == expected_change_set_arn, "the described change set is not the exact ARN supplied for execution"),
     (change_set.get("Status") == "CREATE_COMPLETE", "change set is not CREATE_COMPLETE"),
     (change_set.get("ExecutionStatus") == "AVAILABLE", "change set is not AVAILABLE for execution"),
     (change_set.get("ChangeSetType") == "CREATE", "only initial CREATE change sets are accepted by this release"),
@@ -265,7 +266,7 @@ if not az_a or not az_b or az_a == az_b:
     raise SystemExit("ERROR: change set does not contain two distinct Availability Zone parameters")
 
 print("CREATE")
-' "$STACK_NAME" "$EXPECTED_ACCOUNT_ID" "$REGION" <<<"$CHANGE_SET_JSON")"
+' "$STACK_NAME" "$EXPECTED_ACCOUNT_ID" "$REGION" "$CHANGE_SET_ARN" <<<"$CHANGE_SET_JSON")"
 
 echo "The change set passed structural execution checks for the approved 17-resource, two-AZ network foundation."
 echo "Review its ARN and resource actions before authorizing it:"
