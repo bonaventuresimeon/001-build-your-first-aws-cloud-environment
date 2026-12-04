@@ -29,7 +29,7 @@ This assessment covers the AWS VPC network foundation defined in `infra/network-
 - The deployment identity is trusted to act within its IAM permissions.
 - The account and Region are independently confirmed before execution.
 - AWS service-side validation is still required.
-- A default-deny security group is not a complete network firewall strategy; network ACLs, routing, endpoint policies, DNS, and workload controls also matter.
+- A default-deny security group is not a complete network firewall strategy; network ACLs, routing, endpoint policies, DNS, and workload controls also matter. This template does not create custom network ACLs, so AWS default network ACL behavior remains in place and must be reviewed for each workload.
 - The S3 gateway endpoint uses AWS's default endpoint policy unless separately restricted. Production workloads should receive a narrowly scoped endpoint policy and bucket policies appropriate to their data boundaries.
 - The template does not enable VPC Flow Logs. Logging retention and ingestion costs must be assessed before adding them.
 - No application workload is included, so application-level security and resilience remain out of scope.
