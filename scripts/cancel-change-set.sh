@@ -82,5 +82,99 @@ CHANGE_SET_JSON="$(aws cloudformation describe-change-set \
 
 STACK_JSON="$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$REGION" --output json)"
 
-python3 - "$STACK_NAME" "$EXPECTED_ACCOUNT_ID" "$REGION" "$CHANGE_SET_ARN" <<'PY' <<<"$CHANGE_SET_JSON"
-PY
+python3 -c '
+import json, sys
+expected_stack, expected_account, expected_region, expected_arn = sys.argv[1:]
+data = json.load(sys.stdin)
+checks = [
+    (data.get("StackName") == expected_stack, "change set stack name mismatch"),
+    (data.get("ChangeSetId") == expected_arn, "change set ARN mismatch"),
+    (data.get("Status") == "CREATE_COMPLETE", "change set is not CREATE_COMPLETE"),
+    (data.get("ExecutionStatus") == "AVAILABLE", "change set is not AVAILABLE"),
+    (data.get("ChangeSetType") == "CREATE", "only initial CREATE change sets can be cancelled by this command"),
+    (f":{expected_region}:{expected_account}:changeSet/" in data.get("ChangeSetId", ""), "change set account or Region mismatch"),
+    (f":{expected_region}:{expected_account}:stack/" in data.get("StackId", ""), "change set stack account or Region mismatch")
+]
+for ok, message in checks:
+    if not ok:
+        raise SystemExit("ERROR: " + message)
+required_tags = {
+    "PortfolioId": "001",
+    "PortfolioSequence": "001",
+    "ReleaseId": "aws-network-foundation-001"
+}
+tags = {item.get("Key"): item.get("Value") for item in data.get("Tags", [])}
+for key, value in required_tags.items():
+    if tags.get(key) != value:
+        raise SystemExit("ERROR: change set is missing required ownership tag " + key)
+' "$STACK_NAME" "$EXPECTED_ACCOUNT_ID" "$REGION" "$CHANGE_SET_ARN" <<<"$CHANGE_SET_JSON"
+
+python3 -c '
+import json, sys
+expected_account, expected_region, expected_stack = sys.argv[1:]
+data = json.load(sys.stdin)
+items = data.get("Stacks", [])
+if len(items) != 1:
+    raise SystemExit("ERROR: CloudFormation did not return exactly one target stack.")
+stack = items[0]
+if stack.get("StackStatus") != "REVIEW_IN_PROGRESS":
+    raise SystemExit("ERROR: target stack is not an unexecuted REVIEW_IN_PROGRESS placeholder.")
+if f":{expected_region}:{expected_account}:stack/" not in stack.get("StackId", ""):
+    raise SystemExit("ERROR: target stack account or Region mismatch.")
+tags = {item.get("Key"): item.get("Value") for item in stack.get("Tags", [])}
+for key, value in {
+    "PortfolioId": "001",
+    "PortfolioSequence": "001",
+    "ReleaseId": "aws-network-foundation-001"
+}.items():
+    if tags.get(key) != value:
+        raise SystemExit("ERROR: target stack is missing required ownership tag " + key)
+' "$EXPECTED_ACCOUNT_ID" "$REGION" "$STACK_NAME" <<<"$STACK_JSON"
+
+CHANGE_SETS_JSON="$(aws cloudformation list-change-sets --stack-name "$STACK_NAME" --region "$REGION" --output json)"
+python3 -c '
+import json, sys
+expected = sys.argv[1]
+items = [
+    item for item in json.load(sys.stdin).get("Summaries", [])
+    if item.get("Status") not in ("DELETE_COMPLETE", "DELETE_FAILED")
+]
+if len(items) != 1 or items[0].get("ChangeSetId") != expected:
+    raise SystemExit("ERROR: stack has multiple or unexpected change sets. Review them manually before cancellation.")
+' "$CHANGE_SET_ARN" <<<"$CHANGE_SETS_JSON"
+
+STACK_RESOURCES="$(aws cloudformation list-stack-resources --stack-name "$STACK_NAME" --region "$REGION" --output json)"
+python3 -c '
+import json, sys
+items = json.load(sys.stdin).get("StackResourceSummaries", [])
+if items:
+    raise SystemExit("ERROR: placeholder stack unexpectedly has resource records; refusing automatic deletion.")
+' <<<"$STACK_RESOURCES"
+
+echo "Verified account, release tags, CREATE change set, REVIEW_IN_PROGRESS placeholder, and zero stack resources."
+echo "This operation deletes the pending change set and the associated empty CloudFormation stack placeholder."
+read -r -p "Type the full change-set ARN to authorize cancellation: " typed_arn
+[[ "$typed_arn" == "$CHANGE_SET_ARN" ]] || {
+  echo "Cancellation aborted: typed ARN did not match."
+  exit 5
+}
+
+aws cloudformation delete-change-set \
+  --change-set-name "$CHANGE_SET_ARN" \
+  --stack-name "$STACK_NAME" \
+  --region "$REGION"
+
+aws cloudformation delete-stack --stack-name "$STACK_NAME" --region "$REGION"
+aws cloudformation wait stack-delete-complete --stack-name "$STACK_NAME" --region "$REGION"
+
+AFTER_JSON="$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$REGION" --output json)"
+python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+items = data.get("Stacks", [])
+if len(items) != 1 or items[0].get("StackStatus") != "DELETE_COMPLETE":
+    raise SystemExit("ERROR: placeholder stack deletion is not confirmed.")
+print("PASS: empty CloudFormation placeholder stack reached DELETE_COMPLETE.")
+' <<<"$AFTER_JSON"
+
+echo "PASS: unexecuted change set and its empty stack placeholder have been removed."
