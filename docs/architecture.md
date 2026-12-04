@@ -1,8 +1,8 @@
-# Architecture: AWS Network Foundation 001
+# Architecture: 001 — Build Your First AWS Environment
 
 ## Design objective
 
-Provide a multi-Availability-Zone VPC foundation with explicit public ingress boundaries, isolated application subnets, private S3 access, and a default-deny workload security group. The stack does not deploy application compute or managed application services.
+Build the network layer of the first AWS environment: provide a multi-Availability-Zone VPC foundation with explicit public ingress boundaries, isolated application subnets, private S3 access, and a default-deny workload security group. The stack does not deploy application compute or managed application services.
 
 ## Address plan
 
