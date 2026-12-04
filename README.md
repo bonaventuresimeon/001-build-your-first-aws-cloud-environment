@@ -1,4 +1,4 @@
-# 001: Provision a Secure AWS Network Foundation
+# 001: Build Your First AWS Environment
 
 **Track:** Cloud Engineering  
 **Delivery status:** SOURCE IMPLEMENTED — LIVE AWS VALIDATION PENDING  
@@ -6,11 +6,11 @@
 
 ## Purpose
 
-This release provisions the network foundation consumed by AWS-hosted services. It creates a dedicated Virtual Private Cloud (VPC), public-routing subnets, isolated private subnets across two Availability Zones, controlled routing, private Amazon S3 access, and a deny-all workload security group.
+This project builds the secure starting foundation for your first AWS environment. It guides a beginner through account readiness, safe access, cost awareness, network design, infrastructure as code, verification, and cleanup. The deployable CloudFormation stack creates a dedicated Virtual Private Cloud (VPC), public-routing subnets, isolated private subnets across two Availability Zones, controlled routing, private Amazon S3 access, and a deny-all workload security group.
 
-This is a network infrastructure release, not a complete application. Application compute, service-specific network rules, workload deployment pipelines, monitoring, and data services belong to the applications that consume this foundation.
+**Scope boundary:** the current stack builds the first environment's network foundation. It intentionally does not launch an EC2 server, database, container, load balancer, or application, and it does not allocate a public IPv4 address. This keeps the first build focused on understanding and verifying the core AWS environment before attaching a separately reviewed workload.
 
-The portfolio-wide requirements are documented in the [Production Delivery Standard](docs/production-delivery-standard.md), [Linux-first Implementation Standard](docs/linux-first-standard.md), and [Code Explanation Standard](docs/code-explanation-standard.md). Read the [Implementation Guide](docs/implementation-guide.md) before running any script; it explains why every source file exists, how the commands work, what they change, and how to verify them.
+Start with the [First AWS Environment Guide](docs/first-aws-environment-guide.md) for beginner-friendly account preparation, security, cost controls, network concepts, and the end-to-end build sequence. The portfolio-wide requirements are documented in the [Production Delivery Standard](docs/production-delivery-standard.md), [Linux-first Implementation Standard](docs/linux-first-standard.md), and [Code Explanation Standard](docs/code-explanation-standard.md). Read the [Implementation Guide](docs/implementation-guide.md) before running any script; it explains why every source file exists, how the commands work, what they change, and how to verify them.
 
 ## Architecture
 
