@@ -1,76 +1,77 @@
-# 001: Build Your First AWS Cloud Environment
+# 001: Deploy a Multi-AZ AWS Network Foundation
 
-**Track:** Cloud Engineering  
-**Status:** IN PROGRESS — LINUX-FIRST IMPLEMENTATION  
-**Repository:** https://github.com/bonaventuresimeon/001-build-your-first-aws-cloud-environment
+**Domain:** Cloud Engineering · AWS Networking · Infrastructure as Code  
+**Release status:** RELEASE HOLD — AWS SERVICE VALIDATION AND LIVE ACCEPTANCE PENDING  
+**Primary implementation:** AWS CloudFormation · AWS CLI v2 · Bash · Ubuntu Linux
 
-## Beginner-friendly explanation
+This repository defines a repeatable AWS network foundation for workloads that require public ingress boundaries and isolated application subnets across two Availability Zones. It is built as infrastructure that can be reviewed, deployed, operated, and removed through a controlled release process.
 
-A cloud environment is a collection of network and computing resources hosted by a provider. In this project, you will build the basic AWS network that separates internet-facing resources from private resources. Think of the VPC as a secured estate, subnets as separate zones, route tables as road signs, and security groups as traffic checkpoints.
+## Service architecture
 
-You will use an Ubuntu/Linux terminal, Bash, Python 3, Git, and AWS CLI v2. The same workflow can run on an Ubuntu cloud VM or your local Linux workstation. This project follows the portfolio-wide [Linux-first implementation standard](docs/linux-first-standard.md).
+The CloudFormation stack provisions:
 
-## Learning objectives
+- One dedicated VPC with DNS support and hostnames.
+- Two public ingress subnets in separate Availability Zones.
+- Two isolated application subnets in the same two Availability Zones.
+- An Internet Gateway and a public route table associated with the public subnets.
+- Separate private route tables with no general internet default route.
+- An S3 gateway VPC endpoint associated with both private route tables.
+- A default-deny workload security group with no ingress or egress rules.
 
-By completing this project, you will be able to:
-- Explain what a VPC, subnet, route table, Internet Gateway, and VPC endpoint do.
-- Use Linux shell commands and AWS CLI to validate and deploy infrastructure.
-- Read and understand an AWS CloudFormation template.
-- Apply least-privilege access, credential hygiene, and cost-awareness.
-- Verify deployed resources and safely remove the lab.
+The stack deliberately does **not** provision compute, databases, load balancers, NAT Gateways, Elastic IP addresses, or paid interface endpoints. Subnets do not auto-assign public IPv4 addresses. The private application tiers have no general internet egress. These are deliberate security and cost boundaries, not missing deployment steps.
 
-## Architecture and scope
+<AsyncImage query="AWS VPC multi availability zone architecture diagram public subnets private isolated subnets internet gateway S3 gateway endpoint" aspectRatio="16:9" width="100%" />
 
-- One dedicated VPC with DNS support.
-- One public subnet and one isolated private subnet.
-- Internet Gateway and public route table.
-- Private S3 gateway endpoint.
-- Security group with no inbound rules.
-- Optional Amazon Linux 2023 EC2 demonstration, disabled by default and managed through Systems Manager rather than SSH.
+### Production boundary
 
-This is a single-Availability-Zone learning baseline, not a production high-availability architecture. A NAT Gateway is intentionally excluded to avoid recurring cost. The optional EC2 instance is placed in the public subnet but has no inbound security-group rules; Systems Manager connectivity requires the appropriate network egress and instance prerequisites. Review regional service availability and pricing before enabling it.
+This is a reusable network foundation, not a complete application platform. Application teams must add workload-specific ingress and egress rules, identity boundaries, TLS termination, WAF where appropriate, logging, monitoring, backup, resilience, and service-specific controls through separately reviewed infrastructure. Do not attach a production workload to the default-deny security group without defining and reviewing its required network flows.
 
-## Prerequisites
+The architecture spans two Availability Zones for subnet placement. High availability of an application depends on the services deployed into those subnets and must be tested separately.
 
-- Ubuntu 22.04/24.04 or another supported Linux distribution.
-- Bash 4+, Python 3.10+, Git, and AWS CLI v2.
-- An AWS account and an authenticated role/user with narrowly scoped CloudFormation, EC2, and (only for the optional instance) IAM permissions.
-- An AWS Region selected for the lab.
+## Repository layout
 
-### Install tools on Ubuntu
+- `infra/network-baseline.json` — CloudFormation network resources.
+- `scripts/deploy.sh` — local validation, change-set planning, and account-scoped deployment.
+- `scripts/destroy.sh` — guarded CloudFormation teardown.
+- `scripts/validate-template.mjs` — local structural validation.
+- `tests/` — automated architecture and deployment-safety tests.
+- `.github/workflows/validate.yml` — Ubuntu-based continuous integration.
+- `docs/` — architecture, operations, security, cost, acceptance, and QA records.
+- `evidence/` — reproducible command output and verified release evidence.
+
+## Supported execution environment
+
+- Ubuntu Server 22.04 LTS or 24.04 LTS.
+- Bash 4 or later.
+- Python 3.10 or later.
+- Node.js 24 or later.
+- Git.
+- AWS CLI v2.
+
+Windows PowerShell is not the execution baseline. Run commands in a Linux terminal or an Ubuntu environment.
+
+### Install local tooling on Ubuntu
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y git python3 python3-venv curl unzip jq
+sudo apt-get install -y git curl unzip jq python3 python3-venv nodejs npm
 ```
 
-Install AWS CLI v2 using the official AWS Linux installation instructions:
+Install AWS CLI v2 from the official AWS Linux installation instructions:
 https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
 
-Check versions:
+Confirm versions:
 
 ```bash
 bash --version
 python3 --version
+node --version
+npm --version
 git --version
 aws --version
 ```
 
-## Configure AWS access securely
-
-Prefer AWS IAM Identity Center (SSO), an assumed role, or another short-lived credential method. Do not paste access keys into scripts or commit credentials.
-
-```bash
-aws configure sso
-aws sso login --profile project-lab
-export AWS_PROFILE=project-lab
-export AWS_REGION=us-east-1
-aws sts get-caller-identity
-```
-
-Change the Region to one supported by your account. Never share the output if it contains account identifiers you consider private.
-
-## Clone and inspect
+## Retrieve the source
 
 ```bash
 git clone https://github.com/bonaventuresimeon/001-build-your-first-aws-cloud-environment.git
@@ -79,126 +80,191 @@ cd 001-build-your-first-aws-cloud-environment
 
 ## Validate locally
 
+These commands do not authenticate to AWS and do not make AWS API calls:
+
 ```bash
 python3 -m json.tool infra/network-baseline.json >/dev/null
-bash -n scripts/deploy.sh scripts/destroy.sh
-python3 - <<'PY'
-import json
-from pathlib import Path
-template = json.loads(Path("infra/network-baseline.json").read_text())
-assert template["Parameters"]["DeployDemoInstance"]["Default"] == "false"
-assert template["Resources"]["DemoSecurityGroup"]["Properties"]["SecurityGroupIngress"] == []
-print("PASS: template parses; EC2 is opt-in; no inbound security-group rules.")
-PY
+bash -n scripts/deploy.sh scripts/destroy.sh tests/test-safety-guards.sh
+node scripts/validate-template.mjs
+node --test tests/validate-template.test.mjs
+bash tests/test-safety-guards.sh
 ```
 
-## Dry-run deployment
+The structural validator checks the intended resource boundary and network invariants. Local checks are not a substitute for AWS CloudFormation service-side validation.
 
-A dry run is the default. It validates local inputs and prints the intended deployment without creating AWS resources.
+## Authenticate to AWS
+
+Use AWS IAM Identity Center (SSO), a short-lived assumed role, or another approved federated identity. Do not store access keys in this repository or pass secrets on command lines.
 
 ```bash
-bash scripts/deploy.sh --stack-name project-001-demo --region "$AWS_REGION"
+aws configure sso
+aws sso login --profile network-foundation
+export AWS_PROFILE=network-foundation
+export AWS_REGION=us-east-1
+aws sts get-caller-identity
 ```
 
-## Deploy to AWS (optional; may incur charges)
+Select a Region available to the account with at least two usable Availability Zones. Confirm the account and Region before creating a change set. Never share credentials, MFA codes, session tokens, or sensitive account output in issues or discussions.
 
-First review the CloudFormation template and current prices for your Region. AWS Budgets and billing alerts are notifications, not hard spending caps.
+## Create a CloudFormation change set
 
-To deploy the network baseline without EC2:
-
-```bash
-bash scripts/deploy.sh \
-  --stack-name project-001-demo \
-  --region "$AWS_REGION" \
-  --execute \
-  --acknowledge-potential-charges
-```
-
-The optional EC2 demonstration must be explicitly enabled:
+The default command performs local validation only:
 
 ```bash
 bash scripts/deploy.sh \
-  --stack-name project-001-demo \
-  --region "$AWS_REGION" \
-  --deploy-demo-instance \
-  --execute \
-  --acknowledge-potential-charges
+  --stack-name aws-network-foundation-001-prod \
+  --region "$AWS_REGION"
 ```
 
-## Verify the deployment
+To ask AWS CloudFormation to create a non-executed change set for review:
+
+```bash
+bash scripts/deploy.sh \
+  --stack-name aws-network-foundation-001-prod \
+  --region "$AWS_REGION" \
+  --plan
+```
+
+This contacts AWS but does not create the VPC or subnet resources. Inspect the generated change set:
+
+```bash
+aws cloudformation list-change-sets \
+  --stack-name aws-network-foundation-001-prod \
+  --region "$AWS_REGION"
+
+aws cloudformation describe-change-set \
+  --stack-name aws-network-foundation-001-prod \
+  --change-set-name CHANGE_SET_NAME_OR_ARN \
+  --region "$AWS_REGION"
+```
+
+Review every resource action, replacement, and parameter. A change set is a preview, not proof that the deployment will succeed.
+
+## Execute an approved deployment
+
+Execution requires all of the following:
+- A reviewed account ID and Region.
+- A reviewed CloudFormation change set.
+- Explicit cost acknowledgement.
+- A matching authenticated AWS account ID.
+- A separate, deliberate execution command.
+
+```bash
+bash scripts/deploy.sh \
+  --stack-name aws-network-foundation-001-prod \
+  --region "$AWS_REGION" \
+  --execute \
+  --acknowledge-potential-charges \
+  --expected-account-id 123456789012
+```
+
+Replace the account ID with the exact 12-digit account ID verified through your own AWS session. Do not send credentials to anyone. This script validates the template with AWS and then invokes CloudFormation deployment. The apply operation generates its own change set; inspect the current change set immediately before execution and do not proceed if it differs from the reviewed plan.
+
+## Verify the deployed network
 
 ```bash
 aws cloudformation describe-stacks \
-  --stack-name project-001-demo \
+  --stack-name aws-network-foundation-001-prod \
   --region "$AWS_REGION"
 
 aws cloudformation describe-stack-resources \
-  --stack-name project-001-demo \
+  --stack-name aws-network-foundation-001-prod \
   --region "$AWS_REGION"
 
-aws ec2 describe-vpcs \
-  --filters Name=tag:Project,Values=001 \
+aws ec2 describe-subnets \
+  --filters Name=tag:PortfolioId,Values=001 \
+  --region "$AWS_REGION"
+
+aws ec2 describe-route-tables \
+  --filters Name=vpc-id,Values=VPC_ID_FROM_STACK_OUTPUTS \
+  --region "$AWS_REGION"
+
+aws ec2 describe-vpc-endpoints \
+  --filters Name=vpc-id,Values=VPC_ID_FROM_STACK_OUTPUTS \
+  --region "$AWS_REGION"
+
+aws ec2 describe-security-groups \
+  --filters Name=vpc-id,Values=VPC_ID_FROM_STACK_OUTPUTS \
   --region "$AWS_REGION"
 ```
 
-If EC2 was enabled, verify Systems Manager registration and connect through Session Manager. Do not open inbound SSH merely to make the demonstration work.
+Confirm two distinct Availability Zones, subnet CIDRs, public route associations, the absence of a private internet default route, S3 endpoint associations with both private route tables, and empty ingress/egress rules on the baseline workload security group. Record the actual outputs with sensitive identifiers redacted.
 
-## Tear down the lab
+## Remove the infrastructure
 
-Deletion is also guarded. The script requires an explicit execution flag, an exact stack-name confirmation argument, and interactive confirmation.
+Inspect the target first:
 
 ```bash
-bash scripts/destroy.sh --stack-name project-001-demo --region "$AWS_REGION"
-
 bash scripts/destroy.sh \
-  --stack-name project-001-demo \
-  --region "$AWS_REGION" \
-  --execute \
-  --confirm-stack-name project-001-demo
+  --stack-name aws-network-foundation-001-prod \
+  --region "$AWS_REGION"
 ```
 
-After deletion, inspect CloudFormation and the AWS billing console for leftover resources. Resources created outside the stack, retained resources, snapshots, or logs may remain billable.
+After explicit authorization, execute deletion:
 
-## Security and cost controls
+```bash
+bash scripts/destroy.sh \
+  --stack-name aws-network-foundation-001-prod \
+  --region "$AWS_REGION" \
+  --execute \
+  --confirm-stack-name aws-network-foundation-001-prod \
+  --expected-account-id 123456789012
+```
 
-- Never commit credentials, private keys, tokens, or account-specific secrets.
-- Prefer short-lived credentials, MFA, and least-privilege IAM.
-- No inbound SSH rule is created.
-- Optional EC2 requires IMDSv2 and is disabled by default.
-- No NAT Gateway is provisioned.
-- Review current regional pricing before deployment.
-- Do not treat budgets or alerts as spending caps.
+The script checks the authenticated account, requires an exact stack-name confirmation, prompts for the exact stack name, and waits for CloudFormation deletion. Then inspect CloudFormation, EC2 VPC resources, VPC endpoints, and the billing console for residual resources or charges. A deleted stack does not prove that separately created or retained resources are gone.
 
-## Evidence and acceptance criteria
+If a change set was created but not deployed, remove it after review:
 
-A project is not complete merely because its template parses or local tests pass. Required evidence includes:
-- Linux environment and tool versions.
-- Local validation and automated test output.
-- Successful AWS CloudFormation service-side validation.
-- Deployment and resource verification, if live deployment is approved.
-- Cleanup confirmation and residual-resource inspection.
-- Fresh-clone reproduction by an independent reviewer.
-- Screenshots or terminal captures with secrets and sensitive account details redacted.
+```bash
+aws cloudformation delete-change-set \
+  --stack-name aws-network-foundation-001-prod \
+  --change-set-name CHANGE_SET_NAME_OR_ARN \
+  --region "$AWS_REGION"
+```
 
-See [acceptance criteria](docs/acceptance-criteria.md) and [QA report](docs/qa-report.md).
+## Security controls
 
-## Discussions and contributions
+- No compute or database resources are created.
+- No NAT Gateway or paid interface endpoint is created.
+- No subnet automatically assigns public IPv4 addresses.
+- Private route tables have no general internet route.
+- The baseline workload security group denies all ingress and egress until explicit rules are added.
+- Credentials are supplied through the AWS credential chain, not embedded in code.
+- Deployment checks the expected AWS account ID.
+- Destructive operations require an execution flag, exact resource name, account match, and interactive confirmation.
+- Security changes must be reviewed against application traffic requirements before release.
 
-Use GitHub Discussions for beginner questions, architecture reviews, troubleshooting, and improvement proposals when repository Discussions are enabled. Contributions should include reproducible steps, test output, and security/cost considerations. Never include credentials or sensitive account data in an issue or discussion. For the portfolio-wide Linux setup procedure, see [Portfolio community setup](docs/portfolio-community-setup.md) and `admin/configure-portfolio-community.sh`.
+See [Security and threat model](docs/security-threat-model.md).
+
+## Cost controls
+
+The template avoids compute, NAT Gateway, load balancer, database, Elastic IP, and paid interface endpoint resources. AWS pricing can change and other usage may still incur charges, including data transfer or services already active in the account. The S3 gateway endpoint is a gateway endpoint rather than a billed interface endpoint; review current regional pricing before deployment. AWS Budgets and alerts notify but do not impose a hard spending cap.
+
+See [Cost and cleanup controls](docs/cost-and-cleanup.md).
+
+## Release evidence and acceptance
+
+This repository is not approved for production release until the release gates in [acceptance criteria](docs/acceptance-criteria.md) have evidence. Static validation, GitHub-hosted CI, AWS service-side validation, live deployment, operational verification, teardown, and independent reproduction are separate checks.
+
+Current verified and outstanding work is tracked in the [QA report](docs/qa-report.md). Do not describe local mock tests as AWS deployment evidence.
+
+## Engineering collaboration
+
+Use GitHub Discussions for architecture reviews, operational questions, security feedback, and change proposals once Discussions are enabled. Contributions must include reproducible commands, test output, risk analysis, and rollback or cleanup instructions. Never publish credentials or sensitive account information.
 
 ## Sponsorship
 
-Sponsorship can support maintenance, lab documentation, testing, and future learning projects. GitHub Sponsors availability depends on account and repository eligibility. Do not assume sponsorship is active until the repository's Sponsors feature and profile are verified.
+GitHub Sponsors funding is conditional on the account's actual eligibility and an approved, active Sponsors profile. No live funding link is claimed here until that status is verified.
 
-## Project status
+## Release status
 
-- [x] AWS network baseline authored.
-- [x] Existing CloudFormation structural checks and Node.js tests recorded.
-- [x] GitHub Actions workflow uses Ubuntu runners.
-- [x] Linux-first deployment and teardown scripts added.
-- [x] Linux Bash syntax and mock-AWS safety tests passed in a Linux execution container; see `evidence/linux-shell-validation.txt`.
-- [ ] GitHub-hosted CI pass verified.
-- [ ] AWS service-side validation.
-- [ ] Approved live deployment and resource verification.
-- [ ] Cleanup and independent reproduction.
-- [ ] Final QA sign-off.
+- [x] Multi-AZ network architecture authored.
+- [x] Infrastructure template and deployment controls updated on a review branch.
+- [x] Local architecture and safety tests authored.
+- [ ] Local test suite re-executed against this exact revision.
+- [ ] GitHub-hosted CI passes.
+- [ ] AWS CloudFormation service-side validation passes.
+- [ ] Approved live deployment and route/security verification.
+- [ ] Stack deletion and residual-resource inspection.
+- [ ] Independent clean-Linux reproduction.
+- [ ] Final release approval.
