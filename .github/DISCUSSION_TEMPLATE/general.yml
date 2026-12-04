@@ -1,0 +1,22 @@
+title: "[General] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this category for conversation about **001: Build Your First AWS Environment**.
+        Do not include credentials, account IDs, MFA codes, or private AWS details.
+  - type: textarea
+    id: topic
+    attributes:
+      label: What would you like to discuss?
+      description: Explain the AWS concept, project stage, or general question.
+      placeholder: Describe the topic and why it matters to your first AWS environment.
+    validations:
+      required: true
+  - type: input
+    id: project_stage
+    attributes:
+      label: Project stage
+      description: For example, account preparation, VPC design, CloudFormation, or cleanup.
+    validations:
+      required: false
