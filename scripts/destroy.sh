@@ -91,8 +91,10 @@ read -r -p "Type the exact stack name to confirm deletion: " typed_name
 aws cloudformation delete-stack --stack-name "$STACK_NAME" --region "$REGION"
 aws cloudformation wait stack-delete-complete --stack-name "$STACK_NAME" --region "$REGION"
 
-if aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$REGION" >/dev/null 2>&1; then
+if DELETE_CHECK="$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$REGION" 2>&1)"; then
   echo "ERROR: stack still exists after deletion waiter." >&2; exit 1
+elif ! grep -qi "does not exist" <<< "$DELETE_CHECK"; then
+  echo "ERROR: unable to verify stack absence: $DELETE_CHECK" >&2; exit 1
 fi
 
 LEFTOVER_COUNT=0
