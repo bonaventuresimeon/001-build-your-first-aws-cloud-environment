@@ -1,0 +1,35 @@
+title: "[Show and tell] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share a reproducible build, diagram, learning milestone, or test result related to Project 001.
+        Distinguish local tests from AWS-validated and deployed results.
+  - type: input
+    id: outcome
+    attributes:
+      label: What did you build or verify?
+      description: State the result in one sentence.
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: How did you do it?
+      description: Include the main steps, tools, and relevant repository commit.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Link to redacted screenshots, logs, diagrams, or test output.
+    validations:
+      required: true
+  - type: textarea
+    id: lessons
+    attributes:
+      label: What did you learn?
+      description: Note problems encountered and how they were resolved.
+    validations:
+      required: false
