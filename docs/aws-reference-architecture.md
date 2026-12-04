@@ -1,8 +1,20 @@
 # AWS architecture and operational references
 
-This document records the primary AWS documentation used to validate the network design, service behavior, deployment process, security posture, and cleanup controls. These are upstream product references; regional service availability and pricing must be checked again at deployment time.
+This document records the primary AWS documentation used to validate the first-environment learning sequence as well as the network design, service behavior, deployment process, security posture, and cleanup controls. These are upstream product references; regional service availability, account eligibility, and pricing must be checked again before live work.
+
+## First AWS environment and account readiness
+
+1. [Getting Started with AWS](https://docs.aws.amazon.com/getting-started/) — official entry point for account creation, environment setup, AWS fundamentals, and service tutorials.
+2. [Security best practices for AWS account administrators](https://docs.aws.amazon.com/signin/latest/userguide/best-practices-admin.html) — root-user MFA, safeguarding root access, separate administration, temporary credentials, and least privilege.
+3. [AWS IAM best practices](https://aws.amazon.com/iam/resources/best-practices/) — identity, temporary credentials, MFA, and permission boundaries.
+4. [Create a cost budget](https://docs.aws.amazon.com/cost-management/latest/userguide/create-cost-budget.html) — create cost and forecast alert thresholds with email notifications.
+5. [Plan your VPC](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-getting-started.html) — account permissions, IP ranges, Availability Zones, internet connectivity, and VPC creation.
+6. [Creating your first CloudFormation stack](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/gettingstarted.walkthrough.html) — beginner walkthrough for provisioning resources, monitoring stack events, and cleanup.
+7. [Working with CloudFormation templates](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/template-guide.html) — template structure, resource definitions, validation, and examples.
+8. [Managing AWS resources as a CloudFormation stack](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacks.html) — stack lifecycle and the fact that underlying resources can incur charges.
 
 ## Network architecture
+
 
 1. [What is Amazon VPC?](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html) — VPC boundaries, subnets, routing, gateways, and pricing context.
 2. [Amazon VPC pricing](https://aws.amazon.com/vpc/pricing/) — current charges for VPC-related features, including public IPv4 addresses and paid networking components.
