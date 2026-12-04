@@ -10,7 +10,7 @@ This release provisions the network foundation consumed by AWS-hosted services. 
 
 This is a network infrastructure release, not a complete application. Application compute, service-specific network rules, workload deployment pipelines, monitoring, and data services belong to the applications that consume this foundation.
 
-The portfolio-wide requirements are documented in the [Production Delivery Standard](docs/production-delivery-standard.md) and [Linux-first Implementation Standard](docs/linux-first-standard.md).
+The portfolio-wide requirements are documented in the [Production Delivery Standard](docs/production-delivery-standard.md), [Linux-first Implementation Standard](docs/linux-first-standard.md), and [Code Explanation Standard](docs/code-explanation-standard.md). Read the [Implementation Guide](docs/implementation-guide.md) before running any script; it explains why every source file exists, how the commands work, what they change, and how to verify them.
 
 ## Architecture
 
@@ -117,9 +117,10 @@ node scripts/validate-template.mjs
 node --test tests/validate-template.test.mjs
 bash tests/test-safety-guards.sh
 bash tests/test-cancel-change-set.sh
+shellcheck -s bash scripts/deploy.sh scripts/cancel-change-set.sh scripts/verify-deployment.sh scripts/destroy.sh scripts/audit-cleanup.sh admin/configure-portfolio-community.sh tests/test-safety-guards.sh tests/test-cancel-change-set.sh
 ```
 
-The structural validator checks the two-AZ topology, subnet addressing, route associations, private S3 endpoint, deny-all security group, release tags, and prohibited resource types. Mock AWS safety tests check account-scoped release gates and cancellation. These checks are not a substitute for AWS service-side validation or a live resource verification.
+The structural validator checks the two-AZ topology, subnet addressing, route associations, private S3 endpoint, deny-all security group, release tags, and prohibited resource types. Mock AWS safety tests exercise approval and cancellation logic without contacting AWS. ShellCheck inspects Bash code for common quoting, control-flow, and portability mistakes. None of these local checks substitutes for AWS service-side validation or live resource verification.
 
 ## Deployment preflight
 
@@ -261,7 +262,7 @@ This release is not accepted based on source code or local tests alone. Required
 - Redacted terminal captures and AWS console screenshots from the actual run.
 - Independent fresh-clone reproduction and QA approval.
 
-See the [release acceptance criteria](docs/acceptance-criteria.md), [QA report](docs/qa-report.md), and [AWS architecture and operational references](docs/aws-reference-architecture.md).
+See the [release acceptance criteria](docs/acceptance-criteria.md), [QA report](docs/qa-report.md), [implementation guide](docs/implementation-guide.md), and [AWS architecture and operational references](docs/aws-reference-architecture.md).
 
 ## Community and sponsorship
 
