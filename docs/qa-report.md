@@ -1,44 +1,49 @@
 # Project 001 QA report
 
-**Status:** IN PROGRESS — NOT CERTIFIED
+**Status:** IN PROGRESS — NOT CERTIFIED  
+**Current implementation standard:** Linux-first (Ubuntu, Bash, Python 3, AWS CLI v2)
 
-## Environment observed
-- Windows desktop host: Phamous.
-- AWS CLI v2 present.
-- AWS credentials: not configured (NoCredentials from STS identity probe).
-- Terraform: not installed.
-- Docker CLI present; Docker Engine unavailable.
-- C: approximately 0.13 GB free; D: approximately 5.97 GB free; removable E: approximately 15.43 GB free at audit time.
+## Current implementation
 
-## Implemented
 - CloudFormation network baseline authored.
-- Five local Node.js tests passed; structural validator passed.
-- All three PowerShell scripts passed parser checks.
-- Deployment dry-run returned without creating resources; teardown guard refused deletion without confirmation.
-- GitHub Actions validation workflow added.
-- EC2 optional and disabled by default.
-- No inbound security-group rules; Systems Manager role and IMDSv2 included.
-- Deployment and destruction scripts require explicit confirmation flags.
+- Five existing Node.js structural tests passed in the earlier local validation run.
+- Structural validator passed in the earlier local validation run.
+- Linux Bash deployment script added at `scripts/deploy.sh`.
+- Linux Bash guarded teardown script added at `scripts/destroy.sh`.
+- README rewritten with Ubuntu setup, AWS SSO authentication, Bash commands, dry-run deployment, guarded deployment, verification, and teardown.
+- GitHub Actions workflow changed to `ubuntu-latest` and now includes Bash syntax validation and Python JSON parsing.
+- Previous Windows PowerShell deployment script removed from the repository.
+- EC2 remains optional and disabled by default.
+- No inbound security-group rules; Systems Manager role and IMDSv2 remain in the template.
 
-## Local evidence captured
-- evidence/local-static-validation.txt
-- evidence/local-tests.txt
-- evidence/powershell-guards.txt
+## Historical local environment evidence
 
-## CI status
-- GitHub Actions workflow is enabled and triggered on the main-branch push.
-- The hosted job ended in failure before any job step ran; GitHub reported runner_id 0 and an empty steps array.
-- A retry of the failed job produced the same pre-step failure.
-- Therefore, hosted CI is NOT PASSING. The local test results were executed on Phamous, not by GitHub-hosted CI.
+The earlier implementation audit was performed on a Windows desktop host named Phamous. At that time, AWS credentials were not configured, Terraform was not installed, and Docker Engine was unavailable. Those observations are historical and are not evidence of the current Linux implementation being tested.
+
+Historical evidence files:
+- `evidence/local-static-validation.txt`
+- `evidence/local-tests.txt`
+- `evidence/powershell-guards.txt` (legacy evidence only; not applicable to the current Linux scripts)
+
+## Current CI status
+
+- GitHub Actions workflow is configured for an Ubuntu runner.
+- The latest observed run (run ID 47403073813) failed before any job steps executed; GitHub returned no step list.
+- This is not a passing CI result and does not establish whether the new Bash scripts pass on the hosted runner.
+- Re-run or investigate runner provisioning before treating CI as verified.
 
 ## Not yet verified
+
+- Current Bash scripts passing `bash -n` in a Linux environment.
+- Successful GitHub-hosted CI execution.
 - AWS CloudFormation service-side validation.
 - Any AWS deployment or live resource behavior.
 - AWS Budget configuration and notification delivery.
-- EC2 Systems Manager registration.
+- EC2 Systems Manager registration, if EC2 is approved and enabled.
 - Cleanup against a real AWS stack.
 - Independent fresh-clone reproduction.
-- Successful GitHub-hosted CI execution.
+- Final repository Discussions and GitHub Sponsors settings; the connected GitHub actions currently available do not expose repository feature-setting controls.
 
 ## Evidence policy
-No live screenshots, deployment logs, or AWS test results are claimed until actually captured. The observed NoCredentials result is a blocker, not a passing test.
+
+No live screenshots, deployment logs, AWS test results, or successful CI result are claimed until actually captured. Do not mark the project COMPLETE based solely on static validation. Any live deployment requires separate explicit approval and cost acknowledgement.
