@@ -74,6 +74,7 @@ aws cloudformation deploy \
   --template-file "$TEMPLATE" \
   --stack-name "$STACK_NAME" \
   --region "$REGION" \
+  --capabilities CAPABILITY_IAM \
   --parameter-overrides "DeployDemoInstance=$DEPLOY_INSTANCE" "InstanceType=t3.micro" \
   --tags Project=001 Track=CloudEngineering ManagedBy=Project001
 
