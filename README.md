@@ -184,7 +184,7 @@ See [acceptance criteria](docs/acceptance-criteria.md) and [QA report](docs/qa-r
 
 ## Discussions and contributions
 
-Use GitHub Discussions for beginner questions, architecture reviews, troubleshooting, and improvement proposals when repository Discussions are enabled. Contributions should include reproducible steps, test output, and security/cost considerations. Never include credentials or sensitive account data in an issue or discussion.
+Use GitHub Discussions for beginner questions, architecture reviews, troubleshooting, and improvement proposals when repository Discussions are enabled. Contributions should include reproducible steps, test output, and security/cost considerations. Never include credentials or sensitive account data in an issue or discussion. For the portfolio-wide Linux setup procedure, see [Portfolio community setup](docs/portfolio-community-setup.md) and `admin/configure-portfolio-community.sh`.
 
 ## Sponsorship
 
