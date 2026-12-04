@@ -1,29 +1,43 @@
-# Architecture
+# Architecture: AWS Network Foundation 001
 
-## Goal
-Create an AWS network foundation with a public subnet, an isolated private subnet, and private S3 access through a gateway endpoint. The optional EC2 demonstration uses Systems Manager (SSM) rather than inbound SSH.
+## Design objective
 
-## Logical layout
-- One VPC (10.20.0.0/16) with DNS support and hostnames enabled.
-- One public subnet (10.20.1.0/24) routed through an Internet Gateway.
-- One private subnet (10.20.2.0/24) with no default internet route.
-- One S3 gateway VPC endpoint associated with the private route table.
-- One security group with no inbound rules.
-- Optional Amazon Linux 2023 EC2 instance, disabled by default, with an SSM role and IMDSv2 required.
+Provide a multi-Availability-Zone VPC foundation with explicit public ingress boundaries, isolated application subnets, private S3 access, and a default-deny workload security group. The stack does not deploy application compute or managed application services.
 
-## Deliberate scope choices
-This is a single-AZ learning baseline, not a production high-availability architecture. A NAT Gateway is intentionally omitted to avoid recurring charges. The private subnet is isolated except for the S3 gateway endpoint. Optional EC2 must be explicitly enabled.
+## Address plan
 
-## Network flow
-The public subnet has a default route through the Internet Gateway. The private route table has no 0.0.0.0/0 route. Its S3 gateway endpoint adds service-prefix routes for S3. No inbound security-group rule is created; SSM management uses the instance's outbound connection and IAM instance profile.
+| Tier | Availability Zone A | Availability Zone B | Route policy |
+|---|---|---|---|
+| Public ingress | 10.20.0.0/24 | 10.20.1.0/24 | Default route to Internet Gateway |
+| Isolated application | 10.20.16.0/20 | 10.20.32.0/20 | No general internet default route |
 
-## Security boundaries
-- No SSH ingress or embedded credentials.
-- EC2 is opt-in and requires explicit deployment and cost acknowledgement flags.
-- EC2 role receives AmazonSSMManagedInstanceCore.
-- IMDSv2 is mandatory.
-- The endpoint does not bypass S3 IAM or bucket policies.
-- Demo egress is intentionally broad for a first lab and must be restricted for production.
+VPC CIDR: 10.20.0.0/16.
 
-## Cost notes
-VPC, subnet, route-table, Internet Gateway, and S3 gateway endpoint resources generally have no hourly charge, but confirm current regional pricing. Optional EC2, EBS storage, public IPv4, and data transfer may incur charges. Budget notifications are alerts, not hard spending limits.
+The template selects the first two Availability Zones returned as available to the deploying account in the selected Region. The deployment preflight rejects a Region where fewer than two zones are available.
+
+## Traffic boundaries
+
+- The Internet Gateway is attached to the VPC.
+- Public ingress subnets share a public route table with a default route to the Internet Gateway.
+- Public subnets do not auto-assign public IPv4 addresses.
+- Each isolated application subnet has its own route table.
+- Private route tables have no default route to the Internet Gateway or a NAT Gateway.
+- An S3 gateway endpoint is associated with both private route tables.
+- The baseline workload security group has empty ingress and egress rule arrays.
+
+## Deliberate exclusions
+
+No EC2, ECS, EKS, RDS, NAT Gateway, Elastic IP, load balancer, or paid interface endpoint is created. This keeps the network foundation independent of compute lifecycle and avoids recurring charges from optional services.
+
+## Workload onboarding
+
+Before deploying an application:
+1. Define required source, destination, protocol, and port flows.
+2. Add narrow ingress rules from approved security-group identities or CIDRs.
+3. Add narrow egress rules for required dependencies.
+4. Decide whether private egress is required. If so, select and cost-review an egress architecture (for example, NAT, egress proxy, or service endpoints) separately.
+5. Add workload identity, secrets management, logging, monitoring, encryption, backup, and recovery controls.
+6. Test availability-zone failure behavior at the application layer.
+7. Review security and cost changes before deployment.
+
+The network foundation alone does not make an attached workload production-ready.
