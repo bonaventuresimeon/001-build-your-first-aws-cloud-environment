@@ -14,12 +14,13 @@
 3. Confirm the intended AWS account and Region.
 4. Run local JSON, Bash, structural, and safety tests.
 5. Create a non-executed CloudFormation change set.
-6. Review resource actions and replacements.
-7. Obtain explicit release approval.
+6. Retrieve its exact ARN and review resource actions, replacements, account, and Region.
+7. Obtain explicit release approval for that exact change set.
+8. Execute only by passing the reviewed ARN to the guarded deployment script.
 
 ## Deployment
 
-Use the guarded command in the README. The deployment script verifies the account ID, checks that at least two Availability Zones are available, validates the CloudFormation template with AWS, and invokes CloudFormation deployment.
+Use the guarded command in the README. The deployment script verifies the account ID, checks that at least two Availability Zones are available, validates the CloudFormation template with AWS, and creates a non-executed change set. The execution path verifies the supplied change-set ARN against the selected stack, account, and Region before executing that exact change set.
 
 Do not deploy if the change set includes resources outside the approved network foundation.
 
