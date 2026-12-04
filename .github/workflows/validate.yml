@@ -1,4 +1,4 @@
-name: Validate project
+name: Validate deployment
 
 on:
   push:
