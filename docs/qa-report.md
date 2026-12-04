@@ -19,7 +19,12 @@
 - EC2 optional and disabled by default.
 - No inbound security-group rules; Systems Manager role and IMDSv2 included.
 - Deployment and destruction scripts require explicit confirmation flags.
-- Local Node.js validator and automated tests added.
+
+## CI status
+- GitHub Actions workflow is enabled and triggered on the main-branch push.
+- The hosted job ended in failure before any job step ran; GitHub reported runner_id 0 and an empty steps array.
+- A retry of the failed job produced the same pre-step failure.
+- Therefore, hosted CI is NOT PASSING. The local test results below were executed on Phamous, not by GitHub-hosted CI.
 
 ## Not yet verified
 - AWS CloudFormation service-side validation.
@@ -28,6 +33,7 @@
 - EC2 Systems Manager registration.
 - Cleanup against a real AWS stack.
 - Independent fresh-clone reproduction.
+- Successful GitHub-hosted CI execution.
 
 ## Evidence policy
 No live screenshots, deployment logs, or AWS test results are claimed until actually captured. The observed NoCredentials result is a blocker, not a passing test.
