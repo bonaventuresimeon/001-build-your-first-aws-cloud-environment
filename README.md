@@ -8,7 +8,7 @@
 
 A cloud environment is a collection of network and computing resources hosted by a provider. In this project, you will build the basic AWS network that separates internet-facing resources from private resources. Think of the VPC as a secured estate, subnets as separate zones, route tables as road signs, and security groups as traffic checkpoints.
 
-You will use an Ubuntu/Linux terminal, Bash, Python 3, Git, and AWS CLI v2. The same workflow can run on an Ubuntu cloud VM or your local Linux workstation.
+You will use an Ubuntu/Linux terminal, Bash, Python 3, Git, and AWS CLI v2. The same workflow can run on an Ubuntu cloud VM or your local Linux workstation. This project follows the portfolio-wide [Linux-first implementation standard](docs/linux-first-standard.md).
 
 ## Learning objectives
 
