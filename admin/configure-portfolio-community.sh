@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+# PURPOSE: enable GitHub Discussions across 300 numbered repositories and 30 application repositories,
+# with an optional and separately guarded GitHub Sponsors funding link.
+# WHY: the portfolio needs consistent technical discussion and contribution channels.
+# INPUTS: GitHub owner name, authenticated gh CLI session, and explicit execution flags.
+# DEFAULT: dry-run only. --execute is required to change repository settings or files.
+# SIDE EFFECTS: enables Discussions and may add .github/FUNDING.yml to repositories.
+# SAFETY: verifies the full 300 + 30 numbered inventory before making the first change;
+# preserves existing funding files and processes repositories sequentially.
+# LIMIT: --sponsors-profile-approved is an operator assertion, not automated eligibility
+# verification. The Sponsors profile must actually be approved and live before using it.
 set -Eeuo pipefail
 
 OWNER="bonaventuresimeon"
@@ -36,6 +46,8 @@ while (($#)); do
 done
 
 [[ "$OWNER" =~ ^[A-Za-z0-9-]{1,39}$ ]] || { echo "ERROR: invalid GitHub owner." >&2; exit 2; }
+# Funding files are blocked unless the operator explicitly confirms that the
+# GitHub Sponsors profile is already approved and available.
 if [[ "$CONFIGURE_FUNDING" == "true" && "$SPONSORS_PROFILE_APPROVED" != "true" ]]; then
   echo "ERROR: verify that the GitHub Sponsors profile is approved and live before adding funding links." >&2
   exit 2
@@ -44,6 +56,8 @@ fi
 command -v gh >/dev/null 2>&1 || { echo "ERROR: GitHub CLI (gh) is required." >&2; exit 1; }
 gh auth status --hostname github.com >/dev/null
 
+# Retrieve repository names once, then build the numbered learning and application
+# lists. No write occurs until the exact inventory is verified.
 mapfile -t ALL_REPOS < <(gh repo list "$OWNER" --limit 1000 --json name --jq '.[].name')
 LEARNING_REPOS=()
 APPLICATION_REPOS=()
@@ -72,17 +86,18 @@ for name in "${APPLICATION_REPOS[@]}"; do
 done
 for number in $(seq 1 300); do
   key="$(printf '%03d' "$number")"
-  [[ -n "${SEEN_LEARNING[$key]:-}" ]] || { echo "ERROR: missing learning project $key." >&2; exit 1; }
+  [[ -n "${SEEN_LEARNING[$key]:-}" ]] || { echo "ERROR: missing learning repository $key." >&2; exit 1; }
 done
 for number in $(seq 1 30); do
   key="$(printf '%02d' "$number")"
-  [[ -n "${SEEN_APPLICATION[$key]:-}" ]] || { echo "ERROR: missing application project $key." >&2; exit 1; }
+  [[ -n "${SEEN_APPLICATION[$key]:-}" ]] || { echo "ERROR: missing application repository $key." >&2; exit 1; }
 done
 
 TARGETS=("${LEARNING_REPOS[@]}" "${APPLICATION_REPOS[@]}")
 printf 'Verified target set: %d learning repositories + %d application repositories = %d total.\n' \
   "${#LEARNING_REPOS[@]}" "${#APPLICATION_REPOS[@]}" "${#TARGETS[@]}"
 
+# Safe default: report the intended work and exit before any GitHub write operation.
 if [[ "$EXECUTE" != "true" ]]; then
   echo "DRY RUN ONLY. The following changes are planned:"
   echo "- Enable GitHub Discussions on all 330 repositories."
@@ -102,6 +117,8 @@ FUNDING_ALREADY_PRESENT=0
 FAILED=0
 REPO_INDEX=0
 
+# Apply one repository at a time. Sequential calls make failures attributable
+# and reduce API burst pressure across the account.
 for name in "${TARGETS[@]}"; do
   ((REPO_INDEX+=1))
   full_name="$OWNER/$name"
