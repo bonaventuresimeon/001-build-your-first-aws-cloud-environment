@@ -3,22 +3,22 @@ set -Eeuo pipefail
 
 usage() {
   cat <<'USAGE'
-Usage:
-  # Local validation only; no AWS API calls:
+Local validation only (no AWS API calls):
   bash scripts/deploy.sh --stack-name aws-network-foundation-001-prod --region us-east-1
 
-  # Validate in AWS and create a non-executed change set:
+Create an AWS-validated, non-executed change set:
   bash scripts/deploy.sh --stack-name aws-network-foundation-001-prod --region us-east-1 \
     --plan --expected-account-id 123456789012
 
-  # Execute that exact, reviewed change set:
+Execute the exact reviewed CREATE change set:
   bash scripts/deploy.sh --stack-name aws-network-foundation-001-prod --region us-east-1 \
-    --execute --acknowledge-potential-charges --expected-account-id 123456789012 \
-    --change-set-arn arn:aws:cloudformation:us-east-1:123456789012:changeSet/name/id
+    --execute --expected-account-id 123456789012 \
+    --change-set-arn arn:aws:cloudformation:us-east-1:123456789012:changeSet/name/id \
+    --confirm-change-set-arn arn:aws:cloudformation:us-east-1:123456789012:changeSet/name/id \
+    --acknowledge-potential-charges
 
-Default mode performs local validation only. --plan validates the template and creates a
-non-executed change set. --execute verifies and executes the exact supplied change-set ARN.
-No credentials are accepted as command-line values.
+--plan creates a change set but does not create or update infrastructure.
+--execute only executes a previously created and inspected CREATE change set.
 USAGE
 }
 
@@ -29,6 +29,7 @@ EXECUTE="false"
 ACKNOWLEDGE="false"
 EXPECTED_ACCOUNT_ID=""
 CHANGE_SET_ARN=""
+CONFIRM_CHANGE_SET_ARN=""
 
 while (($#)); do
   case "$1" in
@@ -39,64 +40,56 @@ while (($#)); do
     --acknowledge-potential-charges) ACKNOWLEDGE="true"; shift ;;
     --expected-account-id) EXPECTED_ACCOUNT_ID="${2:?Missing value for --expected-account-id}"; shift 2 ;;
     --change-set-arn) CHANGE_SET_ARN="${2:?Missing value for --change-set-arn}"; shift 2 ;;
+    --confirm-change-set-arn) CONFIRM_CHANGE_SET_ARN="${2:?Missing value for --confirm-change-set-arn}"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *) echo "ERROR: Unknown argument: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
 
 [[ "$STACK_NAME" =~ ^aws-network-foundation-001-[a-z0-9-]{1,80}$ ]] || {
-  echo "ERROR: stack name must begin aws-network-foundation-001-." >&2; exit 2;
+  echo "ERROR: stack name must begin aws-network-foundation-001-." >&2
+  exit 2
 }
 [[ -n "$REGION" ]] || { echo "ERROR: pass --region or set AWS_REGION." >&2; exit 2; }
 [[ "$PLAN" != "true" || "$EXECUTE" != "true" ]] || {
-  echo "ERROR: --plan and --execute are separate operations." >&2; exit 2;
+  echo "ERROR: --plan and --execute are separate operations." >&2
+  exit 2
 }
-[[ "$PLAN" != "true" || -z "$CHANGE_SET_ARN" ]] || {
-  echo "ERROR: do not pass --change-set-arn while creating a plan." >&2; exit 2;
-}
-[[ "$EXECUTE" != "true" || "$ACKNOWLEDGE" == "true" ]] || {
-  echo "ERROR: --acknowledge-potential-charges is required for execution." >&2; exit 2;
-}
-[[ "$EXECUTE" != "true" || "$CHANGE_SET_ARN" =~ ^arn:[a-z0-9-]+:cloudformation:[a-z0-9-]+:[0-9]{12}:changeSet/.+ ]] || {
-  echo "ERROR: --change-set-arn must be a complete CloudFormation change-set ARN." >&2; exit 2;
-}
+
+if [[ "$PLAN" == "true" ]]; then
+  [[ -z "$CHANGE_SET_ARN" && -z "$CONFIRM_CHANGE_SET_ARN" ]] || {
+    echo "ERROR: do not pass change-set ARN arguments with --plan." >&2
+    exit 2
+  }
+fi
+if [[ "$EXECUTE" == "true" ]]; then
+  [[ "$ACKNOWLEDGE" == "true" ]] || {
+    echo "ERROR: --acknowledge-potential-charges is required for execution." >&2
+    exit 2
+  }
+  [[ "$CHANGE_SET_ARN" =~ ^arn:[a-z0-9-]+:cloudformation:[a-z0-9-]+:[0-9]{12}:changeSet/.+ ]] || {
+    echo "ERROR: --change-set-arn must be a complete CloudFormation change-set ARN." >&2
+    exit 2
+  }
+  [[ "$CONFIRM_CHANGE_SET_ARN" == "$CHANGE_SET_ARN" ]] || {
+    echo "ERROR: --confirm-change-set-arn must exactly match --change-set-arn." >&2
+    exit 2
+  }
+fi
 if [[ "$PLAN" == "true" || "$EXECUTE" == "true" ]]; then
   [[ "$EXPECTED_ACCOUNT_ID" =~ ^[0-9]{12}$ ]] || {
-    echo "ERROR: --expected-account-id must be the 12-digit AWS account ID you reviewed." >&2; exit 2;
+    echo "ERROR: --expected-account-id must be the 12-digit AWS account ID you reviewed." >&2
+    exit 2
   }
 fi
 
 command -v python3 >/dev/null 2>&1 || { echo "ERROR: Python 3 is required." >&2; exit 1; }
+command -v node >/dev/null 2>&1 || { echo "ERROR: Node.js is required." >&2; exit 1; }
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEMPLATE="$ROOT_DIR/infra/network-baseline.json"
 [[ -f "$TEMPLATE" ]] || { echo "ERROR: CloudFormation template not found: $TEMPLATE" >&2; exit 1; }
 
-python3 - "$TEMPLATE" <<'PY'
-import json, sys
-with open(sys.argv[1], encoding="utf-8") as handle:
-    template = json.load(handle)
-resources = template.get("Resources", {})
-required = {
-    "VPC", "InternetGateway", "AttachInternetGateway",
-    "PublicSubnetAzA", "PublicSubnetAzB", "PrivateSubnetAzA", "PrivateSubnetAzB",
-    "PublicRouteTable", "PublicDefaultRoute",
-    "PrivateRouteTableAzA", "PrivateRouteTableAzB",
-    "PrivateS3Endpoint", "WorkloadSecurityGroup"
-}
-missing = sorted(required - resources.keys())
-if missing:
-    raise SystemExit("ERROR: required resources missing: " + ", ".join(missing))
-for name in ("PublicSubnetAzA", "PublicSubnetAzB", "PrivateSubnetAzA", "PrivateSubnetAzB"):
-    if resources[name]["Properties"].get("MapPublicIpOnLaunch") is not False:
-        raise SystemExit("ERROR: " + name + " must not auto-assign public IPv4 addresses.")
-sg = resources["WorkloadSecurityGroup"]["Properties"]
-if sg.get("SecurityGroupIngress") != [] or sg.get("SecurityGroupEgress") != []:
-    raise SystemExit("ERROR: workload security group must deny ingress and egress by default.")
-endpoint = resources["PrivateS3Endpoint"]["Properties"]
-if set(x["Ref"] for x in endpoint["RouteTableIds"]) != {"PrivateRouteTableAzA", "PrivateRouteTableAzB"}:
-    raise SystemExit("ERROR: S3 gateway endpoint must attach to both private route tables.")
-print(f"PASS: CloudFormation JSON parsed; {len(resources)} resources; two-AZ network; private S3 routing; default-deny workload security group.")
-PY
+node "$ROOT_DIR/scripts/validate-template.mjs"
 
 echo "AWS network foundation release configuration"
 echo "  Stack: $STACK_NAME"
@@ -115,27 +108,80 @@ fi
 
 command -v aws >/dev/null 2>&1 || { echo "ERROR: AWS CLI v2 is required for AWS operations." >&2; exit 1; }
 IDENTITY_JSON="$(aws sts get-caller-identity --output json --region "$REGION")"
-ACTUAL_ACCOUNT_ID="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["Account"])' <<< "$IDENTITY_JSON")"
+ACTUAL_ACCOUNT_ID="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["Account"])' <<<"$IDENTITY_JSON")"
 [[ "$ACTUAL_ACCOUNT_ID" == "$EXPECTED_ACCOUNT_ID" ]] || {
-  echo "ERROR: authenticated AWS account does not match the explicitly reviewed account ID." >&2; exit 1;
+  echo "ERROR: authenticated AWS account does not match the explicitly reviewed account ID." >&2
+  exit 3
 }
 echo "Authenticated AWS account verified. Principal details are not printed."
 
-AZ_COUNT="$(aws ec2 describe-availability-zones --filters Name=state,Values=available --query 'length(AvailabilityZones)' --output text --region "$REGION")"
-[[ "$AZ_COUNT" =~ ^[0-9]+$ && "$AZ_COUNT" -ge 2 ]] || {
-  echo "ERROR: the selected Region must expose at least two available Availability Zones to this account." >&2; exit 1;
-}
-echo "Availability Zone preflight passed: $AZ_COUNT zones available."
-
 if [[ "$PLAN" == "true" ]]; then
-  aws cloudformation validate-template --template-body "file://$TEMPLATE" --region "$REGION"
+  AVAILABLE_ZONES_JSON="$(aws ec2 describe-availability-zones \
+    --filters Name=state,Values=available Name=zone-type,Values=availability-zone \
+    --region "$REGION" \
+    --output json)"
+  mapfile -t AVAILABLE_ZONES < <(python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+zones = sorted({
+    item["ZoneName"]
+    for item in data.get("AvailabilityZones", [])
+    if item.get("State") == "available"
+       and item.get("ZoneType", "availability-zone") == "availability-zone"
+       and item.get("ZoneName")
+})
+for zone in zones:
+    print(zone)
+' <<<"$AVAILABLE_ZONES_JSON")
+  if (("${#AVAILABLE_ZONES[@]}" < 2)); then
+    echo "ERROR: this account and Region do not expose two available Availability Zones." >&2
+    exit 4
+  fi
+  AZ_A="${AVAILABLE_ZONES[0]}"
+  AZ_B="${AVAILABLE_ZONES[1]}"
+  echo "Selected account-visible Availability Zones:"
+  echo "  Availability Zone A: $AZ_A"
+  echo "  Availability Zone B: $AZ_B"
+  echo "The change set will record these exact parameter values."
+
+  aws cloudformation validate-template \
+    --template-body "file://$TEMPLATE" \
+    --region "$REGION"
+
   aws cloudformation deploy \
     --template-file "$TEMPLATE" \
     --stack-name "$STACK_NAME" \
     --region "$REGION" \
+    --parameter-overrides "AvailabilityZoneA=$AZ_A" "AvailabilityZoneB=$AZ_B" \
     --no-execute-changeset \
     --tags PortfolioId=001 PortfolioSequence=001 ReleaseId=aws-network-foundation-001 ManagedBy=CloudFormation Environment=foundation
-  echo "Change set created but NOT executed. Retrieve its ARN with list-change-sets and review it with describe-change-set."
+
+  CHANGE_SETS_JSON="$(aws cloudformation list-change-sets --stack-name "$STACK_NAME" --region "$REGION" --output json)"
+  CHANGE_SET_ARN="$(python3 -c '
+import json, sys
+items = [
+    item for item in json.load(sys.stdin).get("Summaries", [])
+    if item.get("Status") == "CREATE_COMPLETE"
+       and item.get("ExecutionStatus") == "AVAILABLE"
+       and item.get("ChangeSetId")
+]
+if not items:
+    raise SystemExit("ERROR: no available CREATE_COMPLETE change set was returned.")
+items.sort(key=lambda item: item.get("CreationTime", ""))
+print(items[-1]["ChangeSetId"])
+' <<<"$CHANGE_SETS_JSON")"
+
+  echo "CHANGE SET CREATED — NOT EXECUTED"
+  echo "Change set ARN: $CHANGE_SET_ARN"
+  echo "Review the full change set, including property values:"
+  aws cloudformation describe-change-set \
+    --change-set-name "$CHANGE_SET_ARN" \
+    --stack-name "$STACK_NAME" \
+    --region "$REGION" \
+    --include-property-values \
+    --output json
+  echo "No infrastructure resources have been created by this plan."
+  echo "Execution requires a separate explicit command after the complete change set has been reviewed."
   exit 0
 fi
 
@@ -143,8 +189,10 @@ CHANGE_SET_JSON="$(aws cloudformation describe-change-set \
   --change-set-name "$CHANGE_SET_ARN" \
   --stack-name "$STACK_NAME" \
   --region "$REGION" \
+  --include-property-values \
   --output json)"
-CHANGE_SET_TYPE="$(printf '%s' "$CHANGE_SET_JSON" | python3 -c '
+
+CHANGE_SET_TYPE="$(python3 -c '
 import json, sys
 expected_stack, expected_account, expected_region = sys.argv[1:]
 change_set = json.load(sys.stdin)
@@ -154,28 +202,90 @@ checks = [
     (change_set.get("StackName") == expected_stack, "stack name mismatch"),
     (change_set.get("Status") == "CREATE_COMPLETE", "change set is not CREATE_COMPLETE"),
     (change_set.get("ExecutionStatus") == "AVAILABLE", "change set is not AVAILABLE for execution"),
+    (change_set.get("ChangeSetType") == "CREATE", "only initial CREATE change sets are accepted by this release"),
     (f":{expected_region}:{expected_account}:changeSet/" in change_set_arn, "change set ARN account or Region mismatch"),
     (f":{expected_region}:{expected_account}:stack/" in stack_arn, "stack ARN account or Region mismatch")
 ]
 for passed, message in checks:
     if not passed:
         raise SystemExit("ERROR: " + message)
-kind = change_set.get("ChangeSetType")
-if kind not in ("CREATE", "UPDATE"):
-    raise SystemExit("ERROR: unsupported change set type")
-print(kind)
-' "$STACK_NAME" "$EXPECTED_ACCOUNT_ID" "$REGION")"
 
-echo "Executing the exact reviewed $CHANGE_SET_TYPE change set."
+tags = {item.get("Key"): item.get("Value") for item in change_set.get("Tags", [])}
+for key, value in {
+    "PortfolioId": "001",
+    "PortfolioSequence": "001",
+    "ReleaseId": "aws-network-foundation-001"
+}.items():
+    if tags.get(key) != value:
+        raise SystemExit("ERROR: change set is missing the required " + key + " ownership tag")
+
+expected = {
+    "VPC": "AWS::EC2::VPC",
+    "PublicSubnetAzA": "AWS::EC2::Subnet",
+    "PublicSubnetAzB": "AWS::EC2::Subnet",
+    "PrivateSubnetAzA": "AWS::EC2::Subnet",
+    "PrivateSubnetAzB": "AWS::EC2::Subnet",
+    "InternetGateway": "AWS::EC2::InternetGateway",
+    "AttachInternetGateway": "AWS::EC2::VPCGatewayAttachment",
+    "PublicRouteTable": "AWS::EC2::RouteTable",
+    "PublicDefaultRoute": "AWS::EC2::Route",
+    "PublicSubnetAzAAssociation": "AWS::EC2::SubnetRouteTableAssociation",
+    "PublicSubnetAzBAssociation": "AWS::EC2::SubnetRouteTableAssociation",
+    "PrivateRouteTableAzA": "AWS::EC2::RouteTable",
+    "PrivateRouteTableAzB": "AWS::EC2::RouteTable",
+    "PrivateSubnetAzAAssociation": "AWS::EC2::SubnetRouteTableAssociation",
+    "PrivateSubnetAzBAssociation": "AWS::EC2::SubnetRouteTableAssociation",
+    "PrivateS3Endpoint": "AWS::EC2::VPCEndpoint",
+    "WorkloadSecurityGroup": "AWS::EC2::SecurityGroup"
+}
+changes = change_set.get("Changes", [])
+actual = {}
+for change in changes:
+    if change.get("Type") != "Resource":
+        raise SystemExit("ERROR: non-resource change detected")
+    item = change.get("ResourceChange", {})
+    logical_id = item.get("LogicalResourceId")
+    if not logical_id or logical_id in actual:
+        raise SystemExit("ERROR: missing or duplicate logical resource ID in change set")
+    actual[logical_id] = item
+if set(actual) != set(expected):
+    raise SystemExit("ERROR: change set resource set differs from the approved network foundation")
+for logical_id, resource_type in expected.items():
+    item = actual[logical_id]
+    if item.get("ResourceType") != resource_type:
+        raise SystemExit("ERROR: unexpected resource type for " + logical_id)
+    if item.get("Action") != "Add":
+        raise SystemExit("ERROR: initial release must only ADD resources; unexpected action on " + logical_id)
+    if item.get("Replacement") == "True":
+        raise SystemExit("ERROR: unexpected replacement action on " + logical_id)
+
+parameters = {item.get("ParameterKey"): item.get("ParameterValue") for item in change_set.get("Parameters", [])}
+az_a, az_b = parameters.get("AvailabilityZoneA"), parameters.get("AvailabilityZoneB")
+if not az_a or not az_b or az_a == az_b:
+    raise SystemExit("ERROR: change set does not contain two distinct Availability Zone parameters")
+
+print("CREATE")
+' "$STACK_NAME" "$EXPECTED_ACCOUNT_ID" "$REGION" <<<"$CHANGE_SET_JSON")"
+
+echo "The change set passed structural execution checks for the approved 17-resource, two-AZ network foundation."
+echo "Review its ARN and resource actions before authorizing it:"
+echo "$CHANGE_SET_ARN"
+read -r -p "Type the full change-set ARN to authorize execution: " typed_change_set
+[[ "$typed_change_set" == "$CHANGE_SET_ARN" ]] || {
+  echo "Execution cancelled: typed change-set ARN did not match."
+  exit 5
+}
+
+echo "Executing the reviewed $CHANGE_SET_TYPE change set."
 aws cloudformation execute-change-set \
   --change-set-name "$CHANGE_SET_ARN" \
   --stack-name "$STACK_NAME" \
   --region "$REGION"
 
-if [[ "$CHANGE_SET_TYPE" == "CREATE" ]]; then
-  aws cloudformation wait stack-create-complete --stack-name "$STACK_NAME" --region "$REGION"
-else
-  aws cloudformation wait stack-update-complete --stack-name "$STACK_NAME" --region "$REGION"
-fi
-
-echo "CloudFormation operation completed. Verify stack outputs, routes, endpoint associations, and security-group rules."
+aws cloudformation wait stack-create-complete --stack-name "$STACK_NAME" --region "$REGION"
+STACK_STATUS="$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$REGION" --query 'Stacks[0].StackStatus' --output text)"
+[[ "$STACK_STATUS" == "CREATE_COMPLETE" ]] || {
+  echo "ERROR: expected CREATE_COMPLETE, received $STACK_STATUS." >&2
+  exit 6
+}
+echo "PASS: stack reached CREATE_COMPLETE. Run scripts/verify-deployment.sh to validate live resource state."
