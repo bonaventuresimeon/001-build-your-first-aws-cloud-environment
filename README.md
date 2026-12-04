@@ -24,7 +24,23 @@ For the portfolio-wide engineering requirements, see the [Production Delivery St
 | Workload security | Security group with no ingress and no egress rules until application-specific rules are supplied |
 | Compute and managed services | None in this foundation release |
 
-<AsyncImage query="AWS VPC two availability zones architecture diagram public private subnets internet gateway S3 gateway endpoint" alt="Illustration of a two-Availability-Zone VPC with public and private subnets and an S3 gateway endpoint" />
+```mermaid
+flowchart TB
+  Internet((Internet)) --> IGW[Internet Gateway]
+  IGW --> PublicRT[Public Route Table]
+  PublicRT --> PubA[Public Subnet — AZ A]
+  PublicRT --> PubB[Public Subnet — AZ B]
+
+  subgraph VPC["AWS VPC — 10.20.0.0/16"]
+    PubA
+    PubB
+    PrivA[Private Subnet — AZ A] --> PrivRTA[Private Route Table — AZ A]
+    PrivB[Private Subnet — AZ B] --> PrivRTB[Private Route Table — AZ B]
+    PrivRTA --> S3[S3 Gateway Endpoint]
+    PrivRTB --> S3
+    SG[Workload Security Group — deny all by default]
+  end
+```
 
 ### Network behavior
 
