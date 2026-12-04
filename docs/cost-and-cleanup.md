@@ -2,42 +2,50 @@
 
 ## Resource scope
 
-The CloudFormation template provisions a VPC, subnets, route tables, route associations, an Internet Gateway, a gateway-type S3 VPC endpoint, and a security group. It does not provision compute, databases, NAT Gateways, load balancers, Elastic IP addresses, or interface endpoints.
+The CloudFormation template provisions a VPC, four subnets, route tables, route associations, an Internet Gateway, one S3 Gateway VPC Endpoint, and a deny-all security group. It does not provision compute, databases, NAT Gateways, load balancers, Elastic IP addresses, or paid interface endpoints.
 
 The design intentionally avoids common hourly-billed network and compute services. This does not guarantee that the AWS account has zero cost.
 
 ## Cost exposure to review
 
-- VPC network primitives and gateway endpoints generally do not have the same hourly endpoint charge as interface endpoints; confirm current AWS pricing for the selected Region.
-- Data transfer, public IPv4 addresses allocated by other resources, CloudFormation activity beyond free allowances, logging, monitoring, and unrelated account resources may incur charges.
-- The stack itself does not allocate public IPv4 addresses or create data-processing workloads.
+- AWS documents no additional charge for VPC use itself and no additional charge for S3 Gateway VPC Endpoints. Confirm current AWS pricing for the selected Region before deployment.
+- Data transfer, public IPv4 addresses allocated by other resources, logging, monitoring, snapshots, and unrelated account resources may incur charges.
+- The stack does not allocate public IPv4 addresses or create data-processing workloads.
 - AWS Budgets and billing alerts are notification mechanisms, not hard spending caps.
-- Prices, free-tier eligibility, taxes, and service terms can change. Review the official AWS pricing pages before every live release.
+- Prices, free-tier eligibility, taxes, and service terms can change. Review the official [AWS VPC pricing page](https://aws.amazon.com/vpc/pricing/) and any other relevant service pricing before every live release.
 
 ## Pre-deployment checklist
 
-- [ ] Confirm AWS account ID and Region.
-- [ ] Confirm at least two Availability Zones are available.
-- [ ] Review the CloudFormation change set.
+- [ ] Confirm the expected AWS account ID and Region.
+- [ ] Confirm at least two standard Availability Zones are available in that account and Region.
+- [ ] Review the complete CloudFormation change set.
 - [ ] Confirm no compute, NAT, database, load balancer, Elastic IP, or paid interface endpoint is included.
 - [ ] Review current service pricing and data-transfer implications.
-- [ ] Obtain explicit authorization to execute the change set.
+- [ ] Obtain explicit authorization to execute the exact change-set ARN.
 
-## Cleanup procedure
+## Abandoned plan cleanup
 
-1. Record stack name, account ID, and Region.
-2. Identify resources owned by the stack using CloudFormation stack resources.
-3. Check for resources created manually or by other stacks that reference the VPC.
-4. Obtain explicit deletion authorization.
-5. Execute the guarded teardown script.
-6. Wait for CloudFormation stack deletion to complete.
-7. Query CloudFormation for the stack and verify it is absent.
-8. Inspect VPCs, subnets, route tables, Internet Gateways, VPC endpoints, security groups, and Elastic IP allocations for resources tagged to this release.
-9. Remove unused non-stack resources only after verifying ownership and obtaining approval.
+The first plan for a new stack can leave a CloudFormation REVIEW_IN_PROGRESS placeholder. It has no VPC resources, but should not be left behind when the plan is abandoned.
+
+Use scripts/cancel-change-set.sh in its default mode to inspect the target. It is read-only. With explicit execution and exact ARN confirmation, the script verifies that the stack is an empty, unexecuted CREATE placeholder, deletes the change set, then deletes the placeholder stack. It refuses deployed stacks and stacks with resource records.
+
+## Deployed stack cleanup
+
+For a temporary deployment:
+
+1. Record the exact stack name, account ID, Region, and release identifier.
+2. Obtain explicit authorization to delete the stack.
+3. Run scripts/destroy.sh in its default mode and inspect the target.
+4. If approved, run it with the expected account ID, --execute, and exact --confirm-stack-name. Type the exact stack name at the interactive prompt.
+5. Wait for CloudFormation stack deletion to complete.
+6. Run the automated scripts/audit-cleanup.sh check.
+7. Review CloudFormation resource history for DELETE_COMPLETE and investigate DELETE_SKIPPED or failed resources.
+8. Inspect resources tagged with ReleaseId=aws-network-foundation-001 through the targeted AWS service queries and Resource Groups Tagging API.
+9. Remove any non-stack resource only after independently verifying ownership and obtaining separate approval.
 10. Review Cost Explorer and billing data after AWS reporting has had time to update.
 
-Do not delete unrelated resources. Stack deletion is not evidence that all account-level charges have stopped.
+Do not delete unrelated resources. Never assume a successful delete-stack response means every resource is gone.
 
-## Change-set cleanup
+## What the cleanup audit does not prove
 
-If a plan was created but not deployed, inspect and delete the unused change set. An unused change set is not an active network deployment, but stale change sets should be removed to keep the release record clear.
+The audit checks one stack, the selected AWS Region, resource types covered by its API queries, and resources discoverable through the configured release tag. It cannot guarantee that the entire AWS account has zero billing or detect every untagged resource in every AWS service. The billing console must still be reviewed after its reporting delay.
