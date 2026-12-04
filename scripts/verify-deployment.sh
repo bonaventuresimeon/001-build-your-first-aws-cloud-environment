@@ -194,7 +194,7 @@ if len(endpoints) != 1:
 endpoint = endpoints[0]
 if endpoint.get("VpcEndpointType") != "Gateway" or not endpoint.get("ServiceName", "").endswith(".s3"):
     raise SystemExit("ERROR: endpoint is not the regional S3 Gateway Endpoint.")
-if endpoint.get("VpcEndpointState") != "available" or endpoint.get("VpcId") != vpc_id:
+if endpoint.get("State") != "available" or endpoint.get("VpcId") != vpc_id:
     raise SystemExit("ERROR: S3 Gateway Endpoint is not available in the deployed VPC.")
 if set(endpoint.get("RouteTableIds", [])) != {ids["PrivateRouteTableAzA"], ids["PrivateRouteTableAzB"]}:
     raise SystemExit("ERROR: S3 Gateway Endpoint is not associated with both private route tables.")
