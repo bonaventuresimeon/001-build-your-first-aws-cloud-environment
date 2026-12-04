@@ -20,6 +20,14 @@
           {
             "Key": "ManagedBy",
             "Value": "portfolio-automation"
+          },
+          {
+            "Key": "PortfolioId",
+            "Value": "001"
+          },
+          {
+            "Key": "ReleaseId",
+            "Value": "aws-network-foundation-001"
           }
         ]
       }
@@ -39,7 +47,7 @@
             }
           ]
         },
-        "MapPublicIpOnLaunch": true,
+        "MapPublicIpOnLaunch": false,
         "Tags": [
           {
             "Key": "Name",
@@ -56,6 +64,14 @@
           {
             "Key": "Tier",
             "Value": "public"
+          },
+          {
+            "Key": "PortfolioId",
+            "Value": "001"
+          },
+          {
+            "Key": "ReleaseId",
+            "Value": "aws-network-foundation-001"
           }
         ]
       }
@@ -75,7 +91,7 @@
             }
           ]
         },
-        "MapPublicIpOnLaunch": true,
+        "MapPublicIpOnLaunch": false,
         "Tags": [
           {
             "Key": "Name",
@@ -92,6 +108,14 @@
           {
             "Key": "Tier",
             "Value": "public"
+          },
+          {
+            "Key": "PortfolioId",
+            "Value": "001"
+          },
+          {
+            "Key": "ReleaseId",
+            "Value": "aws-network-foundation-001"
           }
         ]
       }
@@ -128,6 +152,14 @@
           {
             "Key": "Tier",
             "Value": "private"
+          },
+          {
+            "Key": "PortfolioId",
+            "Value": "001"
+          },
+          {
+            "Key": "ReleaseId",
+            "Value": "aws-network-foundation-001"
           }
         ]
       }
@@ -164,6 +196,14 @@
           {
             "Key": "Tier",
             "Value": "private"
+          },
+          {
+            "Key": "PortfolioId",
+            "Value": "001"
+          },
+          {
+            "Key": "ReleaseId",
+            "Value": "aws-network-foundation-001"
           }
         ]
       }
@@ -183,6 +223,14 @@
           {
             "Key": "ManagedBy",
             "Value": "portfolio-automation"
+          },
+          {
+            "Key": "PortfolioId",
+            "Value": "001"
+          },
+          {
+            "Key": "ReleaseId",
+            "Value": "aws-network-foundation-001"
           }
         ]
       }
@@ -216,6 +264,14 @@
           {
             "Key": "ManagedBy",
             "Value": "portfolio-automation"
+          },
+          {
+            "Key": "PortfolioId",
+            "Value": "001"
+          },
+          {
+            "Key": "ReleaseId",
+            "Value": "aws-network-foundation-001"
           }
         ]
       }
@@ -273,6 +329,14 @@
           {
             "Key": "ManagedBy",
             "Value": "portfolio-automation"
+          },
+          {
+            "Key": "PortfolioId",
+            "Value": "001"
+          },
+          {
+            "Key": "ReleaseId",
+            "Value": "aws-network-foundation-001"
           }
         ]
       }
@@ -295,6 +359,14 @@
           {
             "Key": "ManagedBy",
             "Value": "portfolio-automation"
+          },
+          {
+            "Key": "PortfolioId",
+            "Value": "001"
+          },
+          {
+            "Key": "ReleaseId",
+            "Value": "aws-network-foundation-001"
           }
         ]
       }
@@ -351,6 +423,14 @@
           {
             "Key": "ManagedBy",
             "Value": "portfolio-automation"
+          },
+          {
+            "Key": "PortfolioId",
+            "Value": "001"
+          },
+          {
+            "Key": "ReleaseId",
+            "Value": "aws-network-foundation-001"
           }
         ]
       }
@@ -376,6 +456,14 @@
           {
             "Key": "ManagedBy",
             "Value": "portfolio-automation"
+          },
+          {
+            "Key": "PortfolioId",
+            "Value": "001"
+          },
+          {
+            "Key": "ReleaseId",
+            "Value": "aws-network-foundation-001"
           }
         ]
       }
