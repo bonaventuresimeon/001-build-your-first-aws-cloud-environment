@@ -4,7 +4,7 @@ set -Eeuo pipefail
 usage() {
   cat <<'USAGE'
 Usage:
-  bash scripts/destroy.sh --stack-name portfolio-001-network --region us-east-1 [--expected-account-id 123456789012] [--execute] [--confirm-stack-name portfolio-001-network]
+  bash scripts/destroy.sh --stack-name aws-network-foundation-001-prod --region us-east-1 [--expected-account-id 123456789012] [--execute] [--confirm-stack-name aws-network-foundation-001-prod]
 
 Without --execute, this displays the target and makes no AWS API calls.
 A real deletion requires account verification, --execute, exact CLI confirmation,
@@ -30,7 +30,7 @@ while (($#)); do
   esac
 done
 
-[[ "$STACK_NAME" =~ ^portfolio-001-[a-z0-9-]{1,96}$ ]] || { echo "ERROR: valid --stack-name is required." >&2; exit 2; }
+[[ "$STACK_NAME" =~ ^aws-network-foundation-001-[a-z0-9-]{1,80}$ ]] || { echo "ERROR: valid --stack-name is required." >&2; exit 2; }
 [[ -n "$REGION" ]] || { echo "ERROR: pass --region or set AWS_REGION." >&2; exit 2; }
 
 echo "Deletion target: CloudFormation stack '$STACK_NAME' in '$REGION'."
@@ -62,14 +62,17 @@ STACK_TAGS="$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --re
 python3 -c '
 import json, sys
 tags = json.load(sys.stdin)
-if not any(t.get("Key") == "PortfolioSequence" and t.get("Value") == "001" for t in tags):
-    raise SystemExit("ERROR: stack is not tagged PortfolioSequence=001.")
+required = {"PortfolioId": "001", "PortfolioSequence": "001", "ReleaseId": "aws-network-foundation-001"}
+actual = {t.get("Key"): t.get("Value") for t in tags}
+missing = [key for key, value in required.items() if actual.get(key) != value]
+if missing:
+    raise SystemExit("ERROR: stack is missing release ownership tags: " + ", ".join(missing))
 ' <<<"$STACK_TAGS" || {
   echo "Refusing to delete a stack not owned by this release sequence." >&2
   exit 4
 }
 
-echo "Verified portfolio ownership tag. The exact stack selected is '$STACK_NAME'."
+echo "Verified PortfolioId, PortfolioSequence, and ReleaseId tags. The exact stack selected is '$STACK_NAME'."
 read -r -p "Type the exact stack name to authorize deletion: " typed_name
 [[ "$typed_name" == "$STACK_NAME" ]] || {
   echo "Deletion cancelled: confirmation did not match."
