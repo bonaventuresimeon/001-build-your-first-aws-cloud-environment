@@ -8,7 +8,7 @@
 
 A cloud network foundation provides the segmented connectivity and controlled service access required by applications. This deployment provisions an AWS VPC with separate public and isolated private subnets, an Internet Gateway, routing, and private S3 access. Think of the VPC as a secured estate, subnets as separate zones, route tables as road signs, and security groups as traffic checkpoints.
 
-You will use an Ubuntu/Linux terminal, Bash, Python 3, Git, and AWS CLI v2. The same workflow can run on an Ubuntu cloud VM or your local Linux workstation. This deployment follows the portfolio-wide [Linux-first implementation standard](docs/linux-first-standard.md).
+You will use an Ubuntu/Linux terminal, Bash, Python 3, Git, and AWS CLI v2. The same workflow can run on an Ubuntu cloud VM or your local Linux workstation. This deployment follows the portfolio-wide [production delivery standard](docs/production-delivery-standard.md) and [Linux-first implementation standard](docs/linux-first-standard.md).
 
 ## Operational capabilities
 
