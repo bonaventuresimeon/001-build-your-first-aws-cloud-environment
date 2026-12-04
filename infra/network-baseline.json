@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "Portfolio 001: cost-conscious starter AWS network with isolated private subnet and optional SSM-managed EC2. No inbound access is opened.",
+  "Description": "Portfolio 001: cost-conscious AWS network foundation with isolated private subnet and optional SSM-managed EC2 workload. No inbound access is opened.",
   "Parameters": {
     "DeployWorkloadInstance": {
       "Type": "String",
