@@ -38,12 +38,23 @@ The beginner sequence and official AWS learning references are documented in [Fi
 
 ## Current validation status
 
-- Structural validator and Node architecture tests are authored for the current two-AZ template.
-- Mock-AWS deployment and cancellation tests are authored.
-- Bash syntax validation, ShellCheck, current-source Node tests, safety tests, and cfn-lint have not yet been independently executed against the current commit in a clean Linux environment.
-- GitHub Actions now includes every operational shell script, both mocked safety suites, Node tests, JSON parsing, ShellCheck, and cfn-lint.
-- A successful GitHub-hosted workflow run for the current commit is not yet confirmed.
-- Older Linux evidence files describe the earlier single-AZ implementation and are historical only; they do not certify the current two-AZ template or scripts.
+**GitHub main commit reviewed:** `c527f7983bbd9dc56503fb80a5bd85e99c03f498`.
+
+Checks executed against the current source on the Phamous Windows workstation:
+
+- Bash syntax parsing with `bash -n`: PASS for the deployment, cancellation, verification, teardown, cleanup-audit, community-admin, and mock-test shell files.
+- CloudFormation structural validator: PASS for the two-AZ topology, distinct AZ parameters, subnet CIDRs, routing, S3 Gateway Endpoint, deny-all security group, release tags, and resource scope.
+- Node architecture tests: PASS, 10/10.
+- CloudFormation JSON parsing with Python 3.14.7: PASS.
+
+These are local Windows-workstation results. They are not Linux-runner evidence and do not replace hosted CI.
+
+Still not passed or not yet independently verified:
+
+- Mock AWS deployment and cancellation safety suites. They were attempted in the Windows/Git Bash environment, but Python stdin/heredoc interoperability prevented a reliable completed run. The cancellation test's mock STS response was corrected in commit `300d117f0084acb8ecd828ab3dc716d703781353`; the suite still needs a clean Linux execution.
+- ShellCheck and cfn-lint: not executed on this workstation because those tools are not installed.
+- A successful GitHub-hosted workflow run for the current commit. GitHub Actions is unavailable at present because of the unpaid billing restriction reported by the repository owner; no further Actions run has been triggered.
+- The older Linux evidence files describe an earlier single-AZ implementation and are historical only. They do not certify the current two-AZ template or scripts.
 
 ## Latest repository change
 
@@ -59,14 +70,12 @@ Earlier hosted runs, including run ID 47409968488, failed before usable executab
 - Current-source Node architecture tests.
 - Current-source mocked deployment and cancellation safety suites.
 - Current-source cfn-lint results.
-- Successful GitHub-hosted CI for the current commit.
+- Successful GitHub-hosted CI for the current commit once the Actions billing restriction is resolved.
 - AWS CloudFormation service-side validation in the selected account and Region.
 - Actual AWS deployment and route/subnet/endpoint/security-group verification.
 - Actual stack deletion and regional residual-resource audit.
 - Billing review after the provider reporting delay.
 - Independent fresh-clone reproduction and final QA sign-off.
-- GitHub Discussions settings and categories across all 330 repositories.
-- GitHub Sponsors profile approval and any funding links.
 
 ## Execution boundary
 
