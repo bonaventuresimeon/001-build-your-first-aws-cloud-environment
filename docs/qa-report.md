@@ -31,7 +31,7 @@ Historical evidence files:
 ## Current CI status
 
 - GitHub Actions workflow is configured for an Ubuntu runner.
-- The latest observed run (run ID 47403073813) failed before any job steps executed; GitHub returned no step list.
+- The latest observed runs (including run ID 47403402530) failed before any job steps executed; GitHub returned no step list.
 - This is not a passing CI result and does not establish whether the new Bash scripts pass on the hosted runner.
 - Re-run or investigate runner provisioning before treating CI as verified.
 
@@ -44,7 +44,8 @@ Historical evidence files:
 - EC2 Systems Manager registration, if EC2 is approved and enabled.
 - Cleanup against a real AWS stack.
 - Independent fresh-clone reproduction.
-- Final repository Discussions and GitHub Sponsors settings; the connected GitHub actions currently available do not expose repository feature-setting controls.
+- Linux portfolio community bootstrap script added at `admin/configure-portfolio-community.sh`; its syntax, exact 300+30 inventory gate, dry-run, and sponsor-approval guard passed in a Linux container using a mocked GitHub CLI.
+- The bootstrap script has NOT been executed against GitHub; repository Discussions settings and funding links remain unverified.
 
 ## Evidence policy
 
