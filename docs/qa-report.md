@@ -9,6 +9,9 @@
 - Five existing Node.js structural tests passed in the earlier local validation run.
 - Structural validator passed in the earlier local validation run.
 - Linux Bash deployment script added at `scripts/deploy.sh`.
+- Linux shell syntax check passed under GNU Bash 5.2.37.
+- Mock-AWS safety tests passed for dry-run, missing cost acknowledgement, teardown confirmation mismatch, and CloudFormation IAM capability.
+- Evidence recorded in `evidence/linux-shell-validation.txt` (no real AWS API calls were made).
 - Linux Bash guarded teardown script added at `scripts/destroy.sh`.
 - README rewritten with Ubuntu setup, AWS SSO authentication, Bash commands, dry-run deployment, guarded deployment, verification, and teardown.
 - GitHub Actions workflow changed to `ubuntu-latest` and now includes Bash syntax validation and Python JSON parsing.
@@ -34,8 +37,7 @@ Historical evidence files:
 
 ## Not yet verified
 
-- Current Bash scripts passing `bash -n` in a Linux environment.
-- Successful GitHub-hosted CI execution.
+- Successful GitHub-hosted CI execution; latest runs fail before any job step executes.
 - AWS CloudFormation service-side validation.
 - Any AWS deployment or live resource behavior.
 - AWS Budget configuration and notification delivery.
