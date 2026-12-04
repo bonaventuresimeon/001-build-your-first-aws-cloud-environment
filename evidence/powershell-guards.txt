@@ -1,3 +1,7 @@
+# HISTORICAL EVIDENCE — NOT VALID FOR THE CURRENT TWO-AZ RELEASE
+# Captured for an earlier implementation. Do not use this file to claim current-source validation.
+# See evidence/README.md and docs/qa-report.md for the current acceptance evidence requirements.
+
 Project: 001 — Build Your First AWS Cloud Environment
 Execution date: 2026-12-04
 Host: Phamous (Windows)
