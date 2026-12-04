@@ -196,7 +196,8 @@ Sponsorship can support maintenance, lab documentation, testing, and future lear
 - [x] Existing CloudFormation structural checks and Node.js tests recorded.
 - [x] GitHub Actions workflow uses Ubuntu runners.
 - [x] Linux-first deployment and teardown scripts added.
-- [ ] Linux script validation and CI pass verified.
+- [x] Linux Bash syntax and mock-AWS safety tests passed in a Linux execution container; see `evidence/linux-shell-validation.txt`.
+- [ ] GitHub-hosted CI pass verified.
 - [ ] AWS service-side validation.
 - [ ] Approved live deployment and resource verification.
 - [ ] Cleanup and independent reproduction.
