@@ -1,48 +1,73 @@
-# 001: Secure AWS Network Foundation — acceptance criteria
+# Release acceptance criteria — 001 AWS Network Foundation
 
-## Linux static / local validation
-- [ ] Ubuntu/Linux environment and required tool versions recorded.
+A release is accepted only when the applicable evidence is attached to this repository and independently reviewed.
+
+## Source and architecture
+
 - [ ] CloudFormation JSON parses.
-- [ ] Bash deployment and teardown scripts pass `bash -n`.
-- [ ] Mock-AWS safety tests pass for dry-run, cost acknowledgement, teardown confirmation, and IAM capability.
-- [ ] Dry-run deployment completes without creating resources.
-- [ ] Deployment refuses execution without explicit cost acknowledgement.
-- [ ] Teardown refuses execution without exact stack-name confirmation.
-- [ ] Required VPC, subnet, gateway, route-table, endpoint, and security-group resources exist.
-- [ ] Public subnet default route points to the Internet Gateway.
-- [ ] Private subnet has no general internet default route.
-- [ ] Private subnet has an S3 gateway endpoint.
-- [ ] Security group has no ingress rules.
-- [ ] EC2 is disabled by default and conditional.
-- [ ] Optional EC2 requires IMDSv2 and an SSM instance role.
-- [ ] No credentials, private keys, or account-specific identifiers are committed.
-- [ ] Local validator and automated tests pass.
+- [ ] VPC address space and all subnet CIDRs are non-overlapping and valid.
+- [ ] Public ingress subnets span two distinct Availability Zones.
+- [ ] Isolated application subnets span the same two Availability Zones.
+- [ ] Public route table routes IPv4 internet traffic through the Internet Gateway.
+- [ ] Both private route tables have no general internet default route.
+- [ ] S3 gateway endpoint is associated with both private route tables.
+- [ ] Workload security group starts with no ingress and no egress rules.
+- [ ] No compute, NAT Gateway, database, load balancer, Elastic IP, or paid interface endpoint is present in this foundation stack.
+- [ ] No credentials, private keys, tokens, or account-specific secrets are committed.
 
-## CI
-- [ ] GitHub Actions runs on `ubuntu-latest`.
-- [ ] Bash syntax validation passes.
+## Local Linux verification
+
+- [ ] Ubuntu/Linux environment and tool versions recorded.
+- [ ] Bash syntax checks pass for deployment, teardown, and safety tests.
 - [ ] CloudFormation structural validator passes.
-- [ ] Automated Node.js tests pass.
-- [ ] Python JSON validation passes.
+- [ ] All Node architecture tests pass.
+- [ ] Mock AWS safety tests pass for local-only mode, plan mode, cost acknowledgement, account matching, and teardown confirmation.
+- [ ] Fresh local run output is recorded in evidence.
 
-## AWS service-side / live
-- [ ] AWS CloudFormation validate-template succeeds in the chosen Region.
-- [ ] Budget and actual/forecasted alerts are configured and verified.
-- [ ] Deployment succeeds only after explicit cost approval.
-- [ ] VPC, subnet, route, endpoint, and security-group state matches the design.
-- [ ] If enabled, EC2 is managed through Systems Manager with no inbound SSH.
-- [ ] Cleanup succeeds and no unintended bilAWS environmentle resources remain.
+## Continuous integration
 
-## Community and sponsorship
-- [ ] GitHub Discussions feature is enabled and categories are configured.
-- [ ] GitHub Sponsors eligibility/profile is verified.
-- [ ] Repository funding link or `.github/FUNDING.yml` is valid and tested where eligible.
+- [ ] GitHub Actions runs on Ubuntu.
+- [ ] Shell syntax validation passes.
+- [ ] Structural validation passes.
+- [ ] Architecture tests pass.
+- [ ] JSON parsing passes.
+- [ ] The exact commit and successful workflow run are linked in the release record.
 
-## Independent reproduction
-- [ ] Fresh clone on a clean Linux machine.
-- [ ] Follow setup instructions without undocumented steps.
-- [ ] Run tests from scratch and preserve command output.
-- [ ] Reproduce deployment only with a separately approved AWS account/session.
-- [ ] Reviewer signs off the evidence and security/cost controls.
+## AWS service-side validation
 
-A deployment is not COMPLETE until all applicable criteria have evidence. A local static pass alone is not completion.
+- [ ] AWS CloudFormation validate-template succeeds in the selected Region.
+- [ ] At least two Availability Zones are available to the account.
+- [ ] The non-executed change set is inspected and approved.
+- [ ] Deployment identity uses least privilege and federated credentials.
+- [ ] Authenticated account ID and Region are confirmed before execution.
+
+## Live network acceptance
+
+- [ ] Stack reaches CREATE_COMPLETE or UPDATE_COMPLETE.
+- [ ] Four subnets exist across two distinct Availability Zones.
+- [ ] Route-table associations match the architecture.
+- [ ] Private subnets have no general internet default route.
+- [ ] S3 gateway endpoint is attached to both private route tables.
+- [ ] Workload security group has empty ingress and egress rules.
+- [ ] No out-of-scope billable resource is created.
+- [ ] Redacted AWS CLI outputs and screenshots are recorded.
+
+## Teardown and cost
+
+- [ ] Temporary stack deletion is explicitly approved.
+- [ ] CloudFormation deletion completes.
+- [ ] Stack absence is verified.
+- [ ] VPC, subnet, route, endpoint, security-group, and other residual-resource checks are recorded.
+- [ ] Billing impact is reviewed after reporting delay.
+- [ ] No unrelated account resources are deleted.
+
+## Independent reproduction and governance
+
+- [ ] Independent reviewer performs a fresh Linux clone and test run.
+- [ ] Reviewer confirms no undocumented prerequisites.
+- [ ] Security and cost controls are reviewed.
+- [ ] GitHub Discussions settings and categories are verified if enabled.
+- [ ] GitHub Sponsors profile eligibility is independently confirmed before funding links are added.
+- [ ] Final release owner signs off.
+
+A source-code pass is not a live AWS deployment. A successful deployment is not complete until operational verification and cleanup evidence are available.
