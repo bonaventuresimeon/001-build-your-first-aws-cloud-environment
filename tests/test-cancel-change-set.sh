@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# PURPOSE: test safe removal of a pending CloudFormation change set and empty placeholder.
+# WHY: cancelling a plan must never delete a deployed stack or a stack containing resources.
+# METHOD: a fake aws executable returns controlled identity, stack, change-set and resource data.
+# SIDE EFFECTS: only a fake CLI and temporary files are used; no real AWS APIs are called.
+# LIMIT: these tests verify guard logic, not real CloudFormation behavior.
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -10,6 +15,8 @@ export MOCK_DELETE_STACK_FILE="$TMP_DIR/deleted-stack"
 mkdir -p "$TMP_DIR/bin"
 : > "$AWS_CALL_LOG"
 
+# Simulate the pending plan and record operation order with a temporary fake AWS CLI.
+# This makes the test repeatable and prevents access to a real AWS account.
 cat > "$TMP_DIR/bin/aws" <<'MOCK_AWS'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -105,6 +112,7 @@ REGION="us-east-1"
 ACCOUNT="123456789012"
 ARN="arn:aws:cloudformation:us-east-1:123456789012:changeSet/network-plan/abc123"
 
+# Prove that merely inspecting the cancellation target makes no AWS API calls.
 # Read-only preflight is local-only.
 bash "$ROOT_DIR/scripts/cancel-change-set.sh" \
   --stack-name "$STACK" \
@@ -133,6 +141,7 @@ fi
   echo "FAIL: interactive mismatch triggered deletion." >&2; exit 1;
 }
 
+# Success path: verify that the change set is removed before the empty placeholder stack.
 # Exact confirmation removes only the unexecuted plan and its empty REVIEW_IN_PROGRESS stack.
 : > "$AWS_CALL_LOG"
 rm -f "$MOCK_DELETE_STACK_FILE"
