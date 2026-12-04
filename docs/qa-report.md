@@ -21,7 +21,7 @@
 
 ## Historical local environment evidence
 
-The earlier implementation audit was performed on a Windows desktop host named Phamous. At that time, AWS credentials were not configured, Terraform was not installed, and Docker Engine was unavailable. Those observations are historical and are not evidence of the current Linux implementation being tested.
+The earlier implementation audit was performed on a Windows desktop host named Phamous. At that time, AWS credentials were not configured, Terraform was not installed, and Docker Engine was unavaiAWS environmentle. Those observations are historical and are not evidence of the current Linux implementation being tested.
 
 Historical evidence files:
 - `evidence/local-static-validation.txt`
