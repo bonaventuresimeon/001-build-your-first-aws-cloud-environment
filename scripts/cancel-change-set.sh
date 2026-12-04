@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# PURPOSE: remove an abandoned, unexecuted CloudFormation CREATE change set and
+# its empty REVIEW_IN_PROGRESS placeholder stack.
+# WHY: --no-execute-changeset can leave a stack placeholder behind even though
+# no VPC resources were deployed. This script removes that unused planning state.
+# DEFAULT MODE: read-only preflight. EXECUTION MODE: account/tag/status checks,
+# empty-resource check, exact ARN confirmation, then deletion in the safe order.
+# SIDE EFFECTS: --execute deletes a pending change set and its empty stack placeholder.
+# It refuses deployed stacks, stacks with resources, and plans not owned by this release.
 set -Eeuo pipefail
 
 usage() {
@@ -18,6 +26,7 @@ It refuses deployed or updated stacks.
 USAGE
 }
 
+# Store the intended target independently so the script can validate it before AWS access.
 STACK_NAME=""
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-}}"
 EXPECTED_ACCOUNT_ID=""
@@ -57,6 +66,7 @@ echo "Cancellation target:"
 echo "  Stack: $STACK_NAME"
 echo "  Region: $REGION"
 echo "  Change set: $CHANGE_SET_ARN"
+# Safe default: show the target and exit before making any AWS API calls.
 if [[ "$EXECUTE" != "true" ]]; then
   echo "READ-ONLY PREFLIGHT: no AWS API calls, change sets deleted, or stacks removed."
   echo "Supply --execute and --confirm-change-set-arn with the exact full ARN to proceed."
@@ -73,6 +83,8 @@ ACTUAL_ACCOUNT_ID="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["Ac
   exit 3
 }
 
+# Read the provider's change-set record. The script verifies the returned ARN,
+# stack, account, Region, type, state and release tags rather than trusting input alone.
 CHANGE_SET_JSON="$(aws cloudformation describe-change-set \
   --change-set-name "$CHANGE_SET_ARN" \
   --stack-name "$STACK_NAME" \
@@ -143,6 +155,8 @@ if len(items) != 1 or items[0].get("ChangeSetId") != expected:
     raise SystemExit("ERROR: stack has multiple or unexpected change sets. Review them manually before cancellation.")
 ' "$CHANGE_SET_ARN" <<<"$CHANGE_SETS_JSON"
 
+# A new-stack placeholder should have no resource records. If any are present,
+# stop rather than risk deleting real deployed resources.
 STACK_RESOURCES="$(aws cloudformation list-stack-resources --stack-name "$STACK_NAME" --region "$REGION" --output json)"
 python3 -c '
 import json, sys
@@ -159,6 +173,7 @@ read -r -p "Type the full change-set ARN to authorize cancellation: " typed_arn
   exit 5
 }
 
+# Delete the unused change set first; only then remove the empty stack placeholder.
 aws cloudformation delete-change-set \
   --change-set-name "$CHANGE_SET_ARN" \
   --stack-name "$STACK_NAME" \
