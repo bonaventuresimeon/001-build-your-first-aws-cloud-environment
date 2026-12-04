@@ -1,32 +1,101 @@
-# Setup and prerequisites
+# Linux setup and prerequisites
 
-## Local prerequisites
-- Windows PowerShell 5.1 or PowerShell 7.
-- Git.
-- AWS CLI v2 for cloud operations.
-- Node.js 20+ for dependency-free local checks.
+This guide explains how to prepare the Linux environment before running the AWS Network Foundation release. It covers local checks only; setup does not create AWS resources.
 
-Terraform and Docker are not required for this CloudFormation-first project.
+## Why these tools are required
 
-## Clone
-    git clone https://github.com/bonaventuresimeon/001-build-your-first-aws-cloud-environment.git
-    Set-Location 001-build-your-first-aws-cloud-environment
+| Tool | Why it is required |
+|---|---|
+| Bash 4+ | Runs the deployment, plan-cancellation, verification, teardown, and audit scripts. The scripts use Bash argument parsing and arrays. |
+| Git | Downloads the exact source revision and allows changes to be traced to commits. |
+| Python 3 | Reads and validates JSON returned by AWS CLI and performs structured checks. |
+| Node.js 24 | Runs the CloudFormation structural validator and architecture tests. |
+| AWS CLI v2 | Communicates with AWS APIs during authenticated planning, execution, verification, and cleanup. It is not needed for local-only validation. |
 
-## Local validation
-    node scripts/validate-template.mjs
-    node --test tests/validate-template.test.mjs
+## Supported workstation
 
-These checks parse JSON and enforce project-specific invariants. They do not replace AWS CloudFormation service-side validation or a real deployment.
+Use Ubuntu Server 22.04 or 24.04 LTS, or another supported Linux distribution with the tools above. The repository is Linux-first; Windows PowerShell is not the execution path for this release.
 
-## AWS access
-Use AWS IAM Identity Center / AWS SSO or another approved temporary-credential workflow. Do not put access keys in source files, command history, screenshots, or the repository. Enable MFA and use least privilege.
+Check versions:
 
-After establishing an approved session, verify identity without printing credentials:
-    aws sts get-caller-identity --query '{Account:Account,Arn:Arn}' --output json
+```bash
+bash --version
+git --version
+python3 --version
+node --version
+aws --version
+```
 
-Choose the Region deliberately and check pricing and service availability there. Create an AWS Budget with actual and forecasted notifications before deploying. Budget alerts do not prevent charges.
+## Install base packages on Ubuntu
 
-## Dry run and deployment
-    .\scripts\deploy.ps1 -StackName capstone-001-lab -Region us-east-1
+```bash
+sudo apt-get update
+sudo apt-get install -y git python3 python3-venv curl unzip jq
+```
 
-A real deployment requires -Execute and -AcknowledgePotentialCharges. Enabling EC2 additionally requires -DeployDemoInstance. Review the template, Region, budget, permissions, and expected charges before using those flags.
+- `apt-get update` refreshes the package index so the package manager knows which versions are available.
+- `apt-get install` installs Git, Python and common command-line tools used for setup and inspection.
+- Install Node.js 24 from the [official Node.js downloads](https://nodejs.org/en/download).
+- Install AWS CLI v2 using the [official AWS Linux installation guide](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html).
+
+The repository's Bash scripts also use Python 3 for parsing structured AWS responses. The GitHub Actions workflow installs Python on its clean Ubuntu runner.
+
+## Retrieve the source
+
+```bash
+git clone https://github.com/bonaventuresimeon/001-build-your-first-aws-cloud-environment.git
+cd 001-build-your-first-aws-cloud-environment
+```
+
+`git clone` downloads the source and commit history. `cd` changes the terminal's working directory so the following commands run against the correct files.
+
+## Run local validation
+
+```bash
+python3 -m json.tool infra/network-baseline.json >/dev/null
+bash -n scripts/deploy.sh scripts/cancel-change-set.sh scripts/verify-deployment.sh scripts/destroy.sh scripts/audit-cleanup.sh tests/test-safety-guards.sh tests/test-cancel-change-set.sh
+node scripts/validate-template.mjs
+node --test tests/validate-template.test.mjs
+bash tests/test-safety-guards.sh
+bash tests/test-cancel-change-set.sh
+```
+
+What these commands do:
+
+1. Python parses the CloudFormation JSON and sends successful output to `/dev/null` because only parse success matters at this stage.
+2. `bash -n` asks Bash to parse each shell file without executing its commands. It detects syntax errors; it does not prove cloud operations succeed.
+3. The Node validator checks the intended resource topology, CIDRs, AZ parameters, routes, S3 endpoint, security-group defaults, ownership tags, and prohibited resources.
+4. The Node test runner executes focused architecture assertions.
+5. The two Bash test scripts put a fake AWS executable first in PATH. Their simulated calls are recorded in a temporary directory; the real AWS API is not contacted.
+
+## Configure AWS authentication only when needed
+
+Local checks above do not require AWS credentials.
+
+For AWS-side planning, use IAM Identity Center (SSO) or another approved short-lived role. Do not store credentials in files or send them in chat.
+
+```bash
+aws configure sso
+aws sso login --profile portfolio-network
+export AWS_PROFILE=portfolio-network
+export AWS_REGION=us-east-1
+aws sts get-caller-identity --query '{Account:Account,Arn:Arn}' --output json
+```
+
+- `aws configure sso` stores the non-secret SSO profile configuration.
+- `aws sso login` opens the approved identity-provider flow and obtains a temporary session.
+- `AWS_PROFILE` tells the AWS CLI which profile to use for subsequent commands.
+- `AWS_REGION` sets the intended Region.
+- `get-caller-identity` reads the authenticated account and principal. It does not create infrastructure.
+
+Keep the returned 12-digit account ID available locally because the release script requires you to supply the expected account ID independently.
+
+## Continue to the release plan
+
+Use the staged workflow in the main [README](../README.md):
+
+- Default `scripts/deploy.sh` mode: local validation only.
+- `--plan`: AWS template validation and a non-executed change set.
+- `--execute`: executes one exact, reviewed CREATE change set after account verification and explicit approval.
+
+A change set is a proposal, not a completed deployment. Do not run execution until you have reviewed its full details and approved any possible charges.
