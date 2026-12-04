@@ -1,9 +1,8 @@
-# PURPOSE: run repeatable Linux validation on main-branch changes and pull requests.
-# WHY: local checks alone cannot catch runner setup differences, missing dependencies,
-# invalid CloudFormation schemas, or regressions on a clean host.
+# PURPOSE: validate the current network implementation on a clean Linux runner.
+# WHY: local checks do not detect every dependency, shell, schema or CI regression.
+# LIMIT: this workflow does not authenticate to AWS or deploy cloud resources.
 name: Validate AWS network foundation
 
-# Run on code changes and allow a maintainer to start a validation run manually.
 on:
   push:
     branches: [main]
@@ -11,59 +10,76 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Least privilege: the workflow needs read-only source checkout, not deployment rights.
+# The workflow only checks source; it has no AWS deployment credentials or write permissions.
 permissions:
   contents: read
 
-# Cancel outdated runs on the same branch or pull request to avoid wasting runner time.
+# Do not spend runner time finishing an older run after a newer commit arrives.
 concurrency:
   group: aws-network-foundation-${{ github.ref }}
   cancel-in-progress: true
 
-# All automated checks run on a clean Ubuntu-hosted runner.
 jobs:
   linux-validation:
     name: Linux and CloudFormation validation
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
+      # Retrieve the exact commit that caused this run.
       - name: Check out source
         uses: actions/checkout@v4
 
+      # Required for the local CloudFormation structure validator and test runner.
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
 
+      # Python parses structured AWS CLI output and JSON test fixtures.
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.x'
 
-      # Parse operational shell scripts before running any of them.
-      - name: Validate Bash syntax
-        run: bash -n scripts/deploy.sh scripts/destroy.sh scripts/audit-cleanup.sh tests/test-safety-guards.sh
+      # Static analysis catches common Bash mistakes that syntax parsing alone cannot find.
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes shellcheck
 
-      # Use a fake AWS CLI to test approval gates without contacting a real account.
-      - name: Test deployment and teardown approval gates
+      # Check that all shell files are parseable. bash -n never executes their commands.
+      - name: Validate Bash syntax
+        run: |
+          bash -n scripts/deploy.sh scripts/cancel-change-set.sh scripts/verify-deployment.sh scripts/destroy.sh scripts/audit-cleanup.sh admin/configure-portfolio-community.sh tests/test-safety-guards.sh tests/test-cancel-change-set.sh
+
+      # ShellCheck reviews quoting, control flow, portability and common shell pitfalls.
+      - name: Lint Bash scripts
+        run: |
+          shellcheck -s bash scripts/deploy.sh scripts/cancel-change-set.sh scripts/verify-deployment.sh scripts/destroy.sh scripts/audit-cleanup.sh admin/configure-portfolio-community.sh tests/test-safety-guards.sh tests/test-cancel-change-set.sh
+
+      # These two tests substitute a fake AWS CLI; they do not contact AWS.
+      - name: Test deployment approval and change-set safety
         run: bash tests/test-safety-guards.sh
 
-      # Check template-specific structural invariants without AWS credentials.
+      - name: Test abandoned change-set cancellation safety
+        run: bash tests/test-cancel-change-set.sh
+
+      # Check local architecture rules; no AWS identity is required.
       - name: Validate network architecture
         run: node scripts/validate-template.mjs
 
-      # Verify subnet layout, AZ parameters, routing, endpoint and network security.
+      # Test network resource definitions and their relationships.
       - name: Run architecture tests
         run: node --test tests/validate-template.test.mjs
 
-      # JSON parsing checks syntax only; it is not provider-side template validation.
+      # Ensure the template is syntactically valid JSON before schema linting.
       - name: Parse CloudFormation JSON
         run: python3 -m json.tool infra/network-baseline.json >/dev/null
 
-      # Install the linter used to check CloudFormation resource schemas.
+      # cfn-lint checks CloudFormation resource specifications and template rules.
       - name: Install CloudFormation linter
         run: python3 -m pip install --disable-pip-version-check cfn-lint==1.61.0
 
-      # Static linting is useful but does not deploy or validate a live AWS stack.
+      # This is static validation, not a live provider deployment.
       - name: Lint CloudFormation resource schemas
         run: cfn-lint -t infra/network-baseline.json
