@@ -28,7 +28,7 @@ By completing this deployment, you will be able to:
 - Security group with no inbound rules.
 - Optional Amazon Linux 2023 EC2 workload, disabled by default and managed through Systems Manager rather than SSH.
 
-This is a single-Availability-Zone network foundation, not a production high-availability architecture. A NAT Gateway is intentionally excluded to avoid recurring cost. The optional EC2 instance is placed in the public subnet but has no inbound security-group rules; Systems Manager connectivity requires the appropriate network egress and instance prerequisites. Review regional service availability and pricing before enabling it.
+This is a single-Availability-Zone network foundation, not a production high-availability architecture. A NAT Gateway is intentionally excluded to avoid recurring cost. The optional EC2 instance is placed in the public subnet and receives public IPv4 addressing when the subnet auto-assign setting applies. Its security group has no inbound rules; Systems Manager connectivity requires outbound access. EC2 runtime, public IPv4, data transfer, and related usage can incur charges. Review current regional pricing before enabling it.
 
 ## Prerequisites
 
@@ -164,7 +164,7 @@ After deletion, inspect CloudFormation and the AWS billing console for leftover 
 - Never commit credentials, private keys, tokens, or account-specific secrets.
 - Prefer short-lived credentials, MFA, and least-privilege IAM.
 - No inbound SSH rule is created.
-- Optional EC2 requires IMDSv2 and is disabled by default.
+- Optional EC2 requires IMDSv2 and is disabled by default; enabling it can incur compute and public IPv4 charges.
 - No NAT Gateway is provisioned.
 - Review current regional pricing before deployment.
 - Do not treat budgets or alerts as spending caps.
