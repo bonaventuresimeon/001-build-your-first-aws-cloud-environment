@@ -1,18 +1,18 @@
-# 001: Build Your First AWS Cloud Environment
+# 001: Provision a Secure AWS Network Foundation
 
 **Track:** Cloud Engineering  
-**Status:** IN PROGRESS — LINUX-FIRST IMPLEMENTATION  
+**Status:** ENGINEERING BUILD — LIVE VALIDATION PENDING  
 **Repository:** https://github.com/bonaventuresimeon/001-build-your-first-aws-cloud-environment
 
 ## Beginner-friendly explanation
 
-A cloud environment is a collection of network and computing resources hosted by a provider. In this project, you will build the basic AWS network that separates internet-facing resources from private resources. Think of the VPC as a secured estate, subnets as separate zones, route tables as road signs, and security groups as traffic checkpoints.
+A cloud network foundation provides the segmented connectivity and controlled service access required by applications. This deployment provisions an AWS VPC with separate public and isolated private subnets, an Internet Gateway, routing, and private S3 access. Think of the VPC as a secured estate, subnets as separate zones, route tables as road signs, and security groups as traffic checkpoints.
 
-You will use an Ubuntu/Linux terminal, Bash, Python 3, Git, and AWS CLI v2. The same workflow can run on an Ubuntu cloud VM or your local Linux workstation. This project follows the portfolio-wide [Linux-first implementation standard](docs/linux-first-standard.md).
+You will use an Ubuntu/Linux terminal, Bash, Python 3, Git, and AWS CLI v2. The same workflow can run on an Ubuntu cloud VM or your local Linux workstation. This deployment follows the portfolio-wide [Linux-first implementation standard](docs/linux-first-standard.md).
 
 ## Learning objectives
 
-By completing this project, you will be able to:
+By completing this deployment, you will be able to:
 - Explain what a VPC, subnet, route table, Internet Gateway, and VPC endpoint do.
 - Use Linux shell commands and AWS CLI to validate and deploy infrastructure.
 - Read and understand an AWS CloudFormation template.
@@ -26,7 +26,7 @@ By completing this project, you will be able to:
 - Internet Gateway and public route table.
 - Private S3 gateway endpoint.
 - Security group with no inbound rules.
-- Optional Amazon Linux 2023 EC2 demonstration, disabled by default and managed through Systems Manager rather than SSH.
+- Optional Amazon Linux 2023 EC2 workloadnstration, disabled by default and managed through Systems Manager rather than SSH.
 
 This is a single-Availability-Zone learning baseline, not a production high-availability architecture. A NAT Gateway is intentionally excluded to avoid recurring cost. The optional EC2 instance is placed in the public subnet but has no inbound security-group rules; Systems Manager connectivity requires the appropriate network egress and instance prerequisites. Review regional service availability and pricing before enabling it.
 
@@ -62,8 +62,8 @@ Prefer AWS IAM Identity Center (SSO), an assumed role, or another short-lived cr
 
 ```bash
 aws configure sso
-aws sso login --profile project-lab
-export AWS_PROFILE=project-lab
+aws sso login --profile portfolio-network
+export AWS_PROFILE=portfolio-network
 export AWS_REGION=us-east-1
 aws sts get-caller-identity
 ```
@@ -86,8 +86,8 @@ python3 - <<'PY'
 import json
 from pathlib import Path
 template = json.loads(Path("infra/network-baseline.json").read_text())
-assert template["Parameters"]["DeployDemoInstance"]["Default"] == "false"
-assert template["Resources"]["DemoSecurityGroup"]["Properties"]["SecurityGroupIngress"] == []
+assert template["Parameters"]["DeployWorkloadInstance"]["Default"] == "false"
+assert template["Resources"]["WorkloadSecurityGroup"]["Properties"]["SecurityGroupIngress"] == []
 print("PASS: template parses; EC2 is opt-in; no inbound security-group rules.")
 PY
 ```
@@ -97,7 +97,7 @@ PY
 A dry run is the default. It validates local inputs and prints the intended deployment without creating AWS resources.
 
 ```bash
-bash scripts/deploy.sh --stack-name project-001-demo --region "$AWS_REGION"
+bash scripts/deploy.sh --stack-name portfolio-001-network --region "$AWS_REGION"
 ```
 
 ## Deploy to AWS (optional; may incur charges)
@@ -108,19 +108,19 @@ To deploy the network baseline without EC2:
 
 ```bash
 bash scripts/deploy.sh \
-  --stack-name project-001-demo \
+  --stack-name portfolio-001-network \
   --region "$AWS_REGION" \
   --execute \
   --acknowledge-potential-charges
 ```
 
-The optional EC2 demonstration must be explicitly enabled:
+The optional EC2 workloadnstration must be explicitly enabled:
 
 ```bash
 bash scripts/deploy.sh \
-  --stack-name project-001-demo \
+  --stack-name portfolio-001-network \
   --region "$AWS_REGION" \
-  --deploy-demo-instance \
+  --deploy-workload-instance \
   --execute \
   --acknowledge-potential-charges
 ```
@@ -129,32 +129,32 @@ bash scripts/deploy.sh \
 
 ```bash
 aws cloudformation describe-stacks \
-  --stack-name project-001-demo \
+  --stack-name portfolio-001-network \
   --region "$AWS_REGION"
 
 aws cloudformation describe-stack-resources \
-  --stack-name project-001-demo \
+  --stack-name portfolio-001-network \
   --region "$AWS_REGION"
 
 aws ec2 describe-vpcs \
-  --filters Name=tag:Project,Values=001 \
+  --filters Name=tag:Portfolio,Values=001 \
   --region "$AWS_REGION"
 ```
 
-If EC2 was enabled, verify Systems Manager registration and connect through Session Manager. Do not open inbound SSH merely to make the demonstration work.
+If EC2 was enabled, verify Systems Manager registration and connect through Session Manager. Do not open inbound SSH merely to make the workloadnstration work.
 
 ## Tear down the lab
 
 Deletion is also guarded. The script requires an explicit execution flag, an exact stack-name confirmation argument, and interactive confirmation.
 
 ```bash
-bash scripts/destroy.sh --stack-name project-001-demo --region "$AWS_REGION"
+bash scripts/destroy.sh --stack-name portfolio-001-network --region "$AWS_REGION"
 
 bash scripts/destroy.sh \
-  --stack-name project-001-demo \
+  --stack-name portfolio-001-network \
   --region "$AWS_REGION" \
   --execute \
-  --confirm-stack-name project-001-demo
+  --confirm-stack-name portfolio-001-network
 ```
 
 After deletion, inspect CloudFormation and the AWS billing console for leftover resources. Resources created outside the stack, retained resources, snapshots, or logs may remain billable.
@@ -171,7 +171,7 @@ After deletion, inspect CloudFormation and the AWS billing console for leftover 
 
 ## Evidence and acceptance criteria
 
-A project is not complete merely because its template parses or local tests pass. Required evidence includes:
+A deployment is not complete merely because its template parses or local tests pass. Required evidence includes:
 - Linux environment and tool versions.
 - Local validation and automated test output.
 - Successful AWS CloudFormation service-side validation.
@@ -188,9 +188,9 @@ Use GitHub Discussions for beginner questions, architecture reviews, troubleshoo
 
 ## Sponsorship
 
-Sponsorship can support maintenance, lab documentation, testing, and future learning projects. GitHub Sponsors availability depends on account and repository eligibility. Do not assume sponsorship is active until the repository's Sponsors feature and profile are verified.
+Sponsorship can support maintenance, lab documentation, testing, and future learning deployments. GitHub Sponsors availability depends on account and repository eligibility. Do not assume sponsorship is active until the repository's Sponsors feature and profile are verified.
 
-## Project status
+## Delivery status
 
 - [x] AWS network baseline authored.
 - [x] Existing CloudFormation structural checks and Node.js tests recorded.
