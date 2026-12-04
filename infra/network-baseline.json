@@ -40,12 +40,7 @@
         },
         "CidrBlock": "10.20.1.0/24",
         "AvailabilityZone": {
-          "Fn::Select": [
-            0,
-            {
-              "Fn::GetAZs": ""
-            }
-          ]
+          "Ref": "AvailabilityZoneA"
         },
         "MapPublicIpOnLaunch": false,
         "Tags": [
@@ -84,12 +79,7 @@
         },
         "CidrBlock": "10.20.2.0/24",
         "AvailabilityZone": {
-          "Fn::Select": [
-            1,
-            {
-              "Fn::GetAZs": ""
-            }
-          ]
+          "Ref": "AvailabilityZoneB"
         },
         "MapPublicIpOnLaunch": false,
         "Tags": [
@@ -128,12 +118,7 @@
         },
         "CidrBlock": "10.20.101.0/24",
         "AvailabilityZone": {
-          "Fn::Select": [
-            0,
-            {
-              "Fn::GetAZs": ""
-            }
-          ]
+          "Ref": "AvailabilityZoneA"
         },
         "MapPublicIpOnLaunch": false,
         "Tags": [
@@ -172,12 +157,7 @@
         },
         "CidrBlock": "10.20.102.0/24",
         "AvailabilityZone": {
-          "Fn::Select": [
-            1,
-            {
-              "Fn::GetAZs": ""
-            }
-          ]
+          "Ref": "AvailabilityZoneB"
         },
         "MapPublicIpOnLaunch": false,
         "Tags": [
@@ -529,6 +509,39 @@
       "Value": {
         "Ref": "WorkloadSecurityGroup"
       }
+    }
+  },
+  "Parameters": {
+    "AvailabilityZoneA": {
+      "Type": "AWS::EC2::AvailabilityZone::Name",
+      "Description": "First available Availability Zone selected for this deployment."
+    },
+    "AvailabilityZoneB": {
+      "Type": "AWS::EC2::AvailabilityZone::Name",
+      "Description": "Second, distinct available Availability Zone selected for this deployment."
+    }
+  },
+  "Rules": {
+    "DistinctAvailabilityZones": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "AvailabilityZoneA"
+                  },
+                  {
+                    "Ref": "AvailabilityZoneB"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "Choose two different Availability Zones."
+        }
+      ]
     }
   }
 }
