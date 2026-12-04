@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  local-validation:
+  linux-validation:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -19,7 +19,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Validate Linux shell syntax
+        run: bash -n scripts/deploy.sh scripts/destroy.sh
       - name: Validate CloudFormation structure
         run: node scripts/validate-template.mjs
       - name: Run automated tests
         run: node --test tests/validate-template.test.mjs
+      - name: Validate CloudFormation JSON
+        run: python3 -m json.tool infra/network-baseline.json >/dev/null
