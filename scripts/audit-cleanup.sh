@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# PURPOSE: read-only verification of CloudFormation deletion history and any
+# remaining AWS resources that carry this release's unique ReleaseId tag.
+# WHY: a stack status alone can hide retained/skipped resources or leftovers
+# created outside the stack. This audit adds a service inventory check.
+# INPUTS: exact stack name, Region and expected 12-digit account ID.
+# SIDE EFFECTS: AWS read APIs only; this script does not create, modify or delete.
+# LIMIT: it cannot certify that the whole AWS account has no unrelated charges.
 set -Eeuo pipefail
 
 usage() {
@@ -38,6 +45,8 @@ ACTUAL_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text -
 }
 echo "Verified AWS account: $ACTUAL_ACCOUNT_ID ($REGION)"
 
+# Inspect CloudFormation resource history. Every resource record must show
+# DELETE_COMPLETE; retained/skipped or failed records stop the audit.
 STACK_RESOURCES="$(aws cloudformation list-stack-resources --stack-name "$STACK_NAME" --region "$REGION" --output json)"
 python3 -c '
 import json, sys
@@ -56,6 +65,8 @@ if bad:
 print("PASS: all {} CloudFormation resource records report DELETE_COMPLETE.".format(len(items)))
 ' <<<"$STACK_RESOURCES"
 
+# Reusable read-only inventory helper: query one AWS service and fail if
+# any returned resource still has this release's unique tag.
 check_empty() {
   local label="$1"
   local query="$2"
@@ -84,6 +95,8 @@ check_empty "EBS volumes" "Volumes[].VolumeId" aws ec2 describe-volumes
 check_empty "network interfaces" "NetworkInterfaces[].NetworkInterfaceId" aws ec2 describe-network-interfaces
 check_empty "Elastic IP addresses" "Addresses[].AllocationId" aws ec2 describe-addresses
 
+# Check the Resource Groups Tagging API as a cross-service inventory in addition
+# to the explicit EC2/VPC queries above.
 TAGGED_RELEASE_RESOURCES="$(aws resourcegroupstaggingapi get-resources --tag-filters Key=ReleaseId,Values=aws-network-foundation-001 --resources-per-page 100 --output json)"
 python3 -c '
 import json, sys
