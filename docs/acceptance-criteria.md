@@ -89,3 +89,16 @@ A release is accepted only when the applicable evidence is attached to this repo
 - [ ] Final release owner signs off.
 
 A source-code pass is not a live AWS deployment. A successful deployment is not complete until operational verification and cleanup evidence are available.
+
+## Beginner-facing implementation explanations
+
+- [ ] README links the portfolio-wide code explanation standard and this release's implementation guide.
+- [ ] Every Bash script explains its purpose, reason for existing, inputs, outputs, side effects, safety checks, and failure behavior.
+- [ ] Every source-bearing file appears in docs/implementation-guide.md.
+- [ ] CloudFormation template Metadata explains all 17 logical resource IDs and why each exists.
+- [ ] JSON remains valid; explanations do not rely on invalid JSON comments.
+- [ ] Node.js validator and tests explain what they check and what they cannot prove.
+- [ ] GitHub Actions steps explain their reason for running and their permission boundary.
+- [ ] The portfolio community script explains its GitHub side effects and approval requirements.
+- [ ] Documentation contains no active instructions for removed PowerShell scripts or the earlier EC2 architecture.
+- [ ] A beginner can follow the run order, identify which commands make AWS API calls, and distinguish planning from resource creation.
