@@ -10,30 +10,35 @@ This document records the primary AWS documentation used to validate the network
 4. [Gateway endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html) — gateway endpoints provide access to S3 and DynamoDB without NAT or an Internet Gateway and have no additional endpoint charge.
 5. [Gateway endpoints for Amazon S3](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html) — route-table association, supported connectivity, and pricing details for S3 gateway access.
 6. [AWS CloudFormation: AWS::EC2::SecurityGroup](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ec2-securitygroup.html) — ingress and egress behavior. The workload group explicitly declares empty ingress and egress arrays so the default allow-all outbound behavior is not relied upon.
-7. [Fn::GetAZs](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/intrinsic-function-reference-getavailabilityzones.html) — retrieves Availability Zones available to the account in the selected Region.
+7. [CloudFormation-supplied parameter types](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/cloudformation-supplied-parameter-types.html) — `AWS::EC2::AvailabilityZone::Name` constrains zone selection to an Availability Zone available to the account and Region.
+8. [CloudFormation Rules syntax](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/rules-section-structure.html) — cross-parameter assertions reject selecting the same Availability Zone twice.
 
 ## Deployment and identity
 
-8. [Install AWS CLI v2 on Linux](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) — supported installation procedure.
-9. [Configure the AWS CLI to use IAM Identity Center](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html) — federated authentication using short-lived sessions.
-10. [Validate CloudFormation templates](https://docs.aws.amazon.com/cli/latest/reference/cloudformation/validate-template.html) — provider-side template validation.
-11. [Deploy CloudFormation stacks with the AWS CLI](https://docs.aws.amazon.com/cli/latest/reference/cloudformation/deploy/index.html) — stack deployment behavior and command options.
-12. [CloudFormation best practices](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/best-practices.html) — IAM, permissions, change management, and infrastructure lifecycle guidance.
+9. [Install AWS CLI v2 on Linux](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) — supported installation procedure.
+10. [Configure the AWS CLI to use IAM Identity Center](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html) — federated authentication using short-lived sessions.
+11. [Validate CloudFormation templates](https://docs.aws.amazon.com/cli/latest/reference/cloudformation/validate-template.html) — provider-side template validation.
+12. [Deploy CloudFormation stacks with the AWS CLI](https://docs.aws.amazon.com/cli/latest/reference/cloudformation/deploy/index.html) — stack deployment behavior and command options.
+13. [CloudFormation best practices](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/best-practices.html) — IAM, permissions, change management, and infrastructure lifecycle guidance.
+
+14. [CloudFormation change sets](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html) — create, inspect, and then separately execute change sets; generating a change set does not itself apply its resource changes.
+15. [AWS CLI deploy command](https://docs.aws.amazon.com/cli/latest/reference/cloudformation/deploy.html) — `--no-execute-changeset` stops after the change set is created.
+16. [AWS CloudFormation cfn-lint guide](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/cfn-lint.html) — schema-based linting before provider-side validation.
 
 ## Cleanup and residual resources
 
-13. [Delete a CloudFormation stack](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/cfn-console-delete-stack.html) — normal deletion and retained-resource behavior.
-14. [CloudFormation stack events and status codes](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/view-stack-events.html) — interpreting DELETE_COMPLETE, DELETE_FAILED, and DELETE_SKIPPED.
-15. [CloudFormation DeletionPolicy](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-deletionpolicy.html) — resources retained after stack deletion can continue to exist and incur charges.
-16. [CloudFormation delete-stack API](https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_DeleteStack.html) — retention behavior for resources that fail deletion.
+17. [Delete a CloudFormation stack](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/cfn-console-delete-stack.html) — normal deletion and retained-resource behavior.
+18. [CloudFormation stack events and status codes](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/view-stack-events.html) — interpreting DELETE_COMPLETE, DELETE_FAILED, and DELETE_SKIPPED.
+19. [CloudFormation DeletionPolicy](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-deletionpolicy.html) — resources retained after stack deletion can continue to exist and incur charges.
+20. [CloudFormation delete-stack API](https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_DeleteStack.html) — retention behavior for resources that fail deletion.
 
 ## Design decisions tied to these references
 
-- The two-AZ subnet layout is created using account-visible Availability Zones in the chosen Region. Deployment must fail or be withheld when fewer than two suitable zones are available.
+- The two-AZ subnet layout uses explicit CloudFormation `AWS::EC2::AvailabilityZone::Name` parameters selected from the authenticated account's available standard Availability Zones. A CloudFormation rule rejects duplicate zone selections.
 - The S3 Gateway Endpoint is associated with both private route tables. No NAT Gateway or interface endpoint is provisioned.
 - The workload security group starts with no ingress and no egress. A consuming application must define its own narrowly scoped rules.
 - This foundation contains no compute, database, load balancer, Elastic IP, or paid interface endpoint resources.
-- A CloudFormation DELETE_COMPLETE state is necessary but not sufficient for cleanup acceptance. The cleanup audit checks resource history and performs a regional inventory query for resources tagged PortfolioSequence=001.
+- A CloudFormation DELETE_COMPLETE state is necessary but not sufficient for cleanup acceptance. The cleanup audit checks stack resource history and performs regional inventory queries for resources tagged with the release-specific `ReleaseId=aws-network-foundation-001` tag.
 - A billing review is still required after AWS billing data has updated. The cleanup script cannot certify that the user's entire AWS account has no other charges.
 
 ## Verification boundary
