@@ -1,10 +1,10 @@
-# Implementation guide: how every file works
+# Implementation guide: how Project 001 builds your first AWS environment
 
 This guide explains why the source files exist, what work they perform, how they work together, what they change, and how a beginner can check their behavior.
 
-## 1. What this release delivers
+## 1. What this project builds
 
-This release defines an AWS Virtual Private Cloud (VPC) network foundation. It does not deploy an application or any compute service.
+Project 001 builds the secure network foundation of a beginner's first AWS environment. The current CloudFormation stack defines the AWS Virtual Private Cloud (VPC) layer across two Availability Zones. It does not deploy an application or compute service; that boundary avoids introducing running workloads or public IP addresses before the learner understands identity, networking, cost, and release controls.
 
 The CloudFormation template creates 17 network resources: one VPC, four subnets across two Availability Zones, an Internet Gateway, route tables and associations, one S3 Gateway Endpoint, and one deny-all workload security group.
 
