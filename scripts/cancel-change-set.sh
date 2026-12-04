@@ -167,14 +167,20 @@ aws cloudformation delete-change-set \
 aws cloudformation delete-stack --stack-name "$STACK_NAME" --region "$REGION"
 aws cloudformation wait stack-delete-complete --stack-name "$STACK_NAME" --region "$REGION"
 
-AFTER_JSON="$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$REGION" --output json)"
+DELETED_STACKS_JSON="$(aws cloudformation list-stacks --stack-status-filter DELETE_COMPLETE --region "$REGION" --output json)"
 python3 -c '
 import json, sys
-data = json.load(sys.stdin)
-items = data.get("Stacks", [])
-if len(items) != 1 or items[0].get("StackStatus") != "DELETE_COMPLETE":
-    raise SystemExit("ERROR: placeholder stack deletion is not confirmed.")
+name, expected_region, expected_account = sys.argv[1:]
+items = json.load(sys.stdin).get("StackSummaries", [])
+matches = [
+    item for item in items
+    if item.get("StackName") == name
+       and item.get("StackStatus") == "DELETE_COMPLETE"
+       and (":" + expected_region + ":" + expected_account + ":stack/") in item.get("StackId", "")
+]
+if not matches:
+    raise SystemExit("ERROR: deleted placeholder stack was not found in DELETE_COMPLETE state.")
 print("PASS: empty CloudFormation placeholder stack reached DELETE_COMPLETE.")
-' <<<"$AFTER_JSON"
+' "$STACK_NAME" "$REGION" "$EXPECTED_ACCOUNT_ID" <<<"$DELETED_STACKS_JSON"
 
 echo "PASS: unexecuted change set and its empty stack placeholder have been removed."
