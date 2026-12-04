@@ -1,6 +1,6 @@
-# Linux-first implementation standard for the 300-project portfolio
+# Linux-first execution standard for the 330-repository portfolio
 
-This standard applies to the 300 Cloud Engineering, DevOps, and Cybersecurity learning projects and informs the later 30 real-world applications.
+This standard applies to all 300 Cloud Engineering, DevOps, and Cybersecurity repositories and all 30 real-world applications.
 
 ## 1. Default execution environment
 
@@ -100,16 +100,16 @@ Each project must include reproducible commands, expected outputs, tests, screen
 
 ## 9. Naming convention
 
-Use project-facing headings in the form:
+Use numbered delivery headings in the form:
 
 ```text
 001: Build Your First AWS Cloud Environment
-002: (Project topic)
-003: (Project topic)
+002: (Delivery topic)
+003: (Delivery topic)
 ```
 
-Do not use `CAPSTONE 001`, `CAPSTONE 002`, or similar as the project title. Repository slugs may remain URL-safe, for example `001-build-your-first-aws-cloud-environment`.
+Do not use `CAPSTONE`, `DEMO`, `PRACTICE`, or similar training labels in public-facing titles. Repository slugs may remain URL-safe, for example `001-build-your-first-aws-cloud-environment`.
 
 ## 10. Completion rule
 
-A project is complete only after its instructions have been followed from a clean Linux environment, its applicable tests pass, its cloud-specific claims are supported by real evidence, its teardown is verified, and its QA report is signed off. A repository shell or README scaffold is not a completed project.
+A deliverable is accepted only after its documented operation has been reproduced from a clean Linux environment, applicable tests pass, cloud and deployment claims are supported by real evidence, teardown or retention is verified, and an independent QA report is signed off. A repository shell or README scaffold is not an accepted delivery.
