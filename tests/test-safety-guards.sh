@@ -13,17 +13,13 @@ cat > "$TMP_DIR/bin/aws" <<'MOCK_AWS'
 set -Eeuo pipefail
 printf '%s\n' "$*" >> "$AWS_CALL_LOG"
 if [[ "$1 $2" == "sts get-caller-identity" ]]; then
-  if [[ "${MOCK_ACCOUNT_ID:-123456789012}" == "000000000000" ]]; then
-    printf '{"Account":"000000000000","Arn":"arn:aws:iam::000000000000:role/test"}\n'
-  else
-    printf '{"Account":"123456789012","Arn":"arn:aws:iam::123456789012:role/test"}\n'
-  fi
+  printf '{"Account":"%s","Arn":"arn:aws:iam::%s:role/test"}\n' "${MOCK_ACCOUNT_ID:-123456789012}" "${MOCK_ACCOUNT_ID:-123456789012}"
 fi
 if [[ "$1 $2" == "cloudformation deploy" ]]; then
   if [[ " $* " == *" --no-execute-changeset "* ]]; then
-    printf '%s\n' "CHANGE_SET_CREATED_NOT_EXECUTED"
+    printf '%s\n' "PLAN_ONLY" >> "$AWS_CALL_LOG"
   else
-    printf '%s\n' "DEPLOY_EXECUTED"
+    printf '%s\n' "DEPLOY_EXECUTED" >> "$AWS_CALL_LOG"
   fi
 fi
 MOCK_AWS
@@ -35,7 +31,8 @@ bash "$ROOT_DIR/scripts/deploy.sh" --stack-name aws-network-foundation-001-test 
 
 bash "$ROOT_DIR/scripts/deploy.sh" --stack-name aws-network-foundation-001-test --region us-east-1 --plan >/dev/null
 grep -q -- "cloudformation deploy" "$AWS_CALL_LOG"
-grep -q -- "--no-execute-changeset" "$AWS_CALL_LOG"
+grep -q -- "no-execute-changeset" "$AWS_CALL_LOG"
+grep -q -- "PLAN_ONLY" "$AWS_CALL_LOG"
 if grep -q -- "DEPLOY_EXECUTED" "$AWS_CALL_LOG"; then
   echo "FAIL: plan mode attempted to execute infrastructure." >&2; exit 1
 fi
