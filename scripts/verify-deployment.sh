@@ -54,12 +54,11 @@ stack = stacks[0]
 if stack.get("StackStatus") != "CREATE_COMPLETE":
     raise SystemExit("ERROR: stack status is not CREATE_COMPLETE: " + str(stack.get("StackStatus")))
 tags = {item.get("Key"): item.get("Value") for item in stack.get("Tags", [])}
-expected_tags = {
+for key, value in {
     "PortfolioId": "001",
     "PortfolioSequence": "001",
     "ReleaseId": "aws-network-foundation-001"
-}
-for key, value in expected_tags.items():
+}.items():
     if tags.get(key) != value:
         raise SystemExit("ERROR: missing or incorrect stack ownership tag: " + key)
 expected_types = {
@@ -121,51 +120,103 @@ root = sys.argv[1]
 def read(name):
     with open(os.path.join(root, name + ".json"), encoding="utf-8") as handle:
         return json.load(handle)
+ids = read("ids")
 
-vpc = read("vpc")["Vpcs"]
-if len(vpc) != 1 or vpc[0].get("CidrBlock") != "10.20.0.0/16":
-    raise SystemExit("ERROR: deployed VPC is missing or has an unexpected CIDR.")
+vpcs = read("vpc").get("Vpcs", [])
+if len(vpcs) != 1 or vpcs[0].get("CidrBlock") != "10.20.0.0/16" or vpcs[0].get("State") != "available":
+    raise SystemExit("ERROR: deployed VPC is missing, unavailable, or has an unexpected CIDR.")
+vpc_id = vpcs[0]["VpcId"]
 
-subnets = read("subnets")["Subnets"]
+subnets = read("subnets").get("Subnets", [])
 expected = {
-    "10.20.1.0/24": "public-a",
-    "10.20.2.0/24": "public-b",
-    "10.20.101.0/24": "private-a",
-    "10.20.102.0/24": "private-b"
+    "PublicSubnetAzA": ("10.20.1.0/24", True),
+    "PublicSubnetAzB": ("10.20.2.0/24", True),
+    "PrivateSubnetAzA": ("10.20.101.0/24", False),
+    "PrivateSubnetAzB": ("10.20.102.0/24", False)
 }
-by_cidr = {item.get("CidrBlock"): item for item in subnets}
-if set(by_cidr) != set(expected):
-    raise SystemExit("ERROR: deployed subnet CIDRs differ from the approved address plan.")
-for cidr, label in expected.items():
-    item = by_cidr[cidr]
-    if item.get("VpcId") != vpc[0]["VpcId"]:
-        raise SystemExit("ERROR: subnet is attached to an unexpected VPC: " + label)
+by_id = {item.get("SubnetId"): item for item in subnets}
+if set(by_id) != {ids[name] for name in expected}:
+    raise SystemExit("ERROR: deployed subnet IDs differ from the CloudFormation resource inventory.")
+for name, (cidr, public_tier) in expected.items():
+    item = by_id[ids[name]]
+    if item.get("VpcId") != vpc_id or item.get("CidrBlock") != cidr or item.get("State") != "available":
+        raise SystemExit("ERROR: subnet does not match expected VPC/CIDR/available state: " + name)
     if item.get("MapPublicIpOnLaunch") is not False:
-        raise SystemExit("ERROR: subnet auto-assigns public IPv4: " + label)
-zones = {item.get("AvailabilityZone") for item in subnets}
-if len(zones) != 2:
-    raise SystemExit("ERROR: four subnets do not span exactly two Availability Zones.")
-if by_cidr["10.20.1.0/24"]["AvailabilityZone"] != by_cidr["10.20.101.0/24"]["AvailabilityZone"]:
-    raise SystemExit("ERROR: public/private subnet AZ-A placement does not match.")
-if by_cidr["10.20.2.0/24"]["AvailabilityZone"] != by_cidr["10.20.102.0/24"]["AvailabilityZone"]:
-    raise SystemExit("ERROR: public/private subnet AZ-B placement does not match.")
+        raise SystemExit("ERROR: subnet auto-assigns public IPv4 addresses: " + name)
+    item["ExpectedPublicTier"] = public_tier
+az_a = by_id[ids["PublicSubnetAzA"]].get("AvailabilityZone")
+az_b = by_id[ids["PublicSubnetAzB"]].get("AvailabilityZone")
+if not az_a or not az_b or az_a == az_b:
+    raise SystemExit("ERROR: the public subnets do not occupy two distinct Availability Zones.")
+if by_id[ids["PrivateSubnetAzA"]].get("AvailabilityZone") != az_a:
+    raise SystemExit("ERROR: private subnet A does not share AZ A with public subnet A.")
+if by_id[ids["PrivateSubnetAzB"]].get("AvailabilityZone") != az_b:
+    raise SystemExit("ERROR: private subnet B does not share AZ B with public subnet B.")
 
-route_tables = read("routes")["RouteTables"]
-routes_by_id = {item["RouteTableId"]: item for item in route_tables}
-if len(routes_by_id) != 3:
-    raise SystemExit("ERROR: expected exactly three dedicated route tables.")
+tables = read("routes").get("RouteTables", [])
+tables_by_id = {item.get("RouteTableId"): item for item in tables}
+expected_table_ids = {ids["PublicRouteTable"], ids["PrivateRouteTableAzA"], ids["PrivateRouteTableAzB"]}
+if set(tables_by_id) != expected_table_ids:
+    raise SystemExit("ERROR: route-table inventory differs from the three approved route tables.")
 def associated_subnets(table):
-    return {assoc.get("SubnetId") for assoc in table.get("Associations", []) if assoc.get("SubnetId")}
-def default_internet_routes(table):
-    return [route for route in table.get("Routes", []) if route.get("DestinationCidrBlock") == "0.0.0.0/0" or route.get("DestinationIpv6CidrBlock") == "::/0"]
-expected_assoc = {
-    "PublicRouteTable": {
-        by_cidr["10.20.1.0/24"]["SubnetId"],
-        by_cidr["10.20.2.0/24"]["SubnetId"]
-    },
-    "PrivateRouteTableAzA": {by_cidr["10.20.101.0/24"]["SubnetId"]},
-    "PrivateRouteTableAzB": {by_cidr["10.20.102.0/24"]["SubnetId"]}
-}
-for name, ids in expected_assoc.items():
-    table = next((x for x in route_tables if x["RouteTableId"] == ids_by_name[name]), None) if False else None
+    return {association.get("SubnetId") for association in table.get("Associations", []) if association.get("SubnetId")}
+def default_routes(table):
+    return [
+        route for route in table.get("Routes", [])
+        if route.get("DestinationCidrBlock") == "0.0.0.0/0"
+        or route.get("DestinationIpv6CidrBlock") == "::/0"
+    ]
+public_table = tables_by_id[ids["PublicRouteTable"]]
+if associated_subnets(public_table) != {ids["PublicSubnetAzA"], ids["PublicSubnetAzB"]}:
+    raise SystemExit("ERROR: public route-table associations do not match both public subnets.")
+public_defaults = default_routes(public_table)
+if len(public_defaults) != 1 or public_defaults[0].get("GatewayId") != ids["InternetGateway"]:
+    raise SystemExit("ERROR: public route table must have exactly one IPv4 default route to the Internet Gateway.")
+for route_table_name in ("PrivateRouteTableAzA", "PrivateRouteTableAzB"):
+    table = tables_by_id[ids[route_table_name]]
+    if default_routes(table):
+        raise SystemExit("ERROR: private route table has a general internet default route: " + route_table_name)
+if associated_subnets(tables_by_id[ids["PrivateRouteTableAzA"]]) != {ids["PrivateSubnetAzA"]}:
+    raise SystemExit("ERROR: private route table A is not associated only with private subnet A.")
+if associated_subnets(tables_by_id[ids["PrivateRouteTableAzB"]]) != {ids["PrivateSubnetAzB"]}:
+    raise SystemExit("ERROR: private route table B is not associated only with private subnet B.")
+
+gateways = read("igw").get("InternetGateways", [])
+if len(gateways) != 1 or not any(
+    attachment.get("VpcId") == vpc_id and attachment.get("State") == "available"
+    for attachment in gateways[0].get("Attachments", [])
+):
+    raise SystemExit("ERROR: Internet Gateway is not attached to the deployed VPC.")
+
+endpoints = read("endpoints").get("VpcEndpoints", [])
+if len(endpoints) != 1:
+    raise SystemExit("ERROR: expected exactly one S3 Gateway Endpoint.")
+endpoint = endpoints[0]
+if endpoint.get("VpcEndpointType") != "Gateway" or not endpoint.get("ServiceName", "").endswith(".s3"):
+    raise SystemExit("ERROR: endpoint is not the regional S3 Gateway Endpoint.")
+if endpoint.get("VpcEndpointState") != "available" or endpoint.get("VpcId") != vpc_id:
+    raise SystemExit("ERROR: S3 Gateway Endpoint is not available in the deployed VPC.")
+if set(endpoint.get("RouteTableIds", [])) != {ids["PrivateRouteTableAzA"], ids["PrivateRouteTableAzB"]}:
+    raise SystemExit("ERROR: S3 Gateway Endpoint is not associated with both private route tables.")
+
+groups = read("security-groups").get("SecurityGroups", [])
+if len(groups) != 1:
+    raise SystemExit("ERROR: expected exactly one workload security group.")
+group = groups[0]
+if group.get("GroupId") != ids["WorkloadSecurityGroup"] or group.get("VpcId") != vpc_id:
+    raise SystemExit("ERROR: workload security group identity or VPC association is incorrect.")
+if group.get("IpPermissions") != [] or group.get("IpPermissionsEgress") != []:
+    raise SystemExit("ERROR: workload security group does not have deny-all ingress and egress rules.")
+
+print("PASS: AWS live network acceptance checks.")
+print("  VPC: " + vpc_id)
+print("  Availability Zones: " + az_a + ", " + az_b)
+print("  Subnets: 4 (2 public-routing, 2 isolated private)")
+print("  Internet Gateway: attached")
+print("  Private route tables: no internet default routes")
+print("  S3 Gateway Endpoint: available and attached to both private route tables")
+print("  Workload security group: zero ingress and zero egress rules")
+print("  Compute and paid network appliances: excluded from the stack")
 PY
+
+echo "PASS: deployed network foundation is operationally verified in $REGION."
