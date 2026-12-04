@@ -63,6 +63,22 @@ if (("${#LEARNING_REPOS[@]}" != 300 || "${#APPLICATION_REPOS[@]}" != 30)); then
   exit 1
 fi
 
+declare -A SEEN_LEARNING=()
+declare -A SEEN_APPLICATION=()
+for name in "${LEARNING_REPOS[@]}"; do SEEN_LEARNING["${name%%-*}"]=1; done
+for name in "${APPLICATION_REPOS[@]}"; do
+  suffix="${name#app-}"
+  SEEN_APPLICATION["${suffix%%-*}"]=1
+done
+for number in $(seq 1 300); do
+  key="$(printf '%03d' "$number")"
+  [[ -n "${SEEN_LEARNING[$key]:-}" ]] || { echo "ERROR: missing learning project $key." >&2; exit 1; }
+done
+for number in $(seq 1 30); do
+  key="$(printf '%02d' "$number")"
+  [[ -n "${SEEN_APPLICATION[$key]:-}" ]] || { echo "ERROR: missing application project $key." >&2; exit 1; }
+done
+
 TARGETS=("${LEARNING_REPOS[@]}" "${APPLICATION_REPOS[@]}")
 printf 'Verified target set: %d learning repositories + %d application repositories = %d total.\n' \
   "${#LEARNING_REPOS[@]}" "${#APPLICATION_REPOS[@]}" "${#TARGETS[@]}"
@@ -84,10 +100,12 @@ DISCUSSIONS_ALREADY_ENABLED=0
 FUNDING_CREATED=0
 FUNDING_ALREADY_PRESENT=0
 FAILED=0
+REPO_INDEX=0
 
 for name in "${TARGETS[@]}"; do
+  ((REPO_INDEX+=1))
   full_name="$OWNER/$name"
-  printf '\n[%s] %s\n' "$((DISCUSSIONS_ENABLED + DISCUSSIONS_ALREADY_ENABLED + FAILED + 1))" "$full_name"
+  printf '\n[%d/330] %s\n' "$REPO_INDEX" "$full_name"
 
   current="$(gh api "repos/$full_name" --jq '.has_discussions' 2>/dev/null || printf 'unknown')"
   if [[ "$current" == "true" ]]; then
@@ -119,8 +137,15 @@ for name in "${TARGETS[@]}"; do
       if gh api --method PUT "$funding_path" \
         -f message="Add GitHub Sponsors funding link" \
         -f content="$content" >/dev/null; then
-        echo "  FUNDING.yml created."
-        ((FUNDING_CREATED+=1))
+        encoded_content="$(gh api "$funding_path" --jq '.content' 2>/dev/null || printf '')"
+        decoded_content="$(printf '%s' "$encoded_content" | base64 --decode 2>/dev/null || printf '')"
+        if grep -Fqx "github: [$OWNER]" <<< "$decoded_content"; then
+          echo "  FUNDING.yml created and verified."
+          ((FUNDING_CREATED+=1))
+        else
+          echo "  ERROR: FUNDING.yml was created but could not be verified."
+          ((FAILED+=1))
+        fi
       else
         echo "  ERROR: failed to create FUNDING.yml."
         ((FAILED+=1))
