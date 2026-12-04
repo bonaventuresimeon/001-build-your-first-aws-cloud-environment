@@ -543,5 +543,90 @@
         }
       ]
     }
+  },
+  "Metadata": {
+    "PortfolioDocumentation": {
+      "Purpose": "Provision the low-cost AWS network foundation consumed by later application services.",
+      "WhyThisTemplateExists": "Define VPC, subnet, routing, private S3 access, and default-deny network boundaries as version-controlled infrastructure rather than relying on manual console steps.",
+      "HowToRead": "The ResourcePurpose map explains each CloudFormation logical resource ID. For plain-language explanations of each property, execution order, risks, and verification commands, read docs/implementation-guide.md.",
+      "ResourcePurpose": {
+        "VPC": {
+          "purpose": "Creates the isolated virtual network boundary.",
+          "reason": "All four subnets, routes, endpoint, and workload security group must belong to one explicitly controlled network."
+        },
+        "PublicSubnetAzA": {
+          "purpose": "Creates the first public-routing subnet.",
+          "reason": "Provides a network segment whose route table has a route to the Internet Gateway; automatic public IPv4 assignment stays disabled."
+        },
+        "PublicSubnetAzB": {
+          "purpose": "Creates the second public-routing subnet.",
+          "reason": "Places the public-routing tier in a second Availability Zone for zone separation."
+        },
+        "PrivateSubnetAzA": {
+          "purpose": "Creates the first isolated application subnet.",
+          "reason": "Provides a private address range with no general internet default route in Availability Zone A."
+        },
+        "PrivateSubnetAzB": {
+          "purpose": "Creates the second isolated application subnet.",
+          "reason": "Provides a second private application segment in Availability Zone B."
+        },
+        "InternetGateway": {
+          "purpose": "Creates the VPC Internet Gateway.",
+          "reason": "It is the target of the public route. It does not by itself make a subnet publicly reachable."
+        },
+        "AttachInternetGateway": {
+          "purpose": "Attaches the Internet Gateway to the VPC.",
+          "reason": "A gateway must be attached to the VPC before its route can be used."
+        },
+        "PublicRouteTable": {
+          "purpose": "Creates the shared route table for both public-routing subnets.",
+          "reason": "Keeps their public-tier routing policy consistent."
+        },
+        "PublicDefaultRoute": {
+          "purpose": "Adds the IPv4 default route to the Internet Gateway.",
+          "reason": "Routes non-local IPv4 destinations through the gateway for resources that later have appropriate public addressing and security rules."
+        },
+        "PublicSubnetAzAAssociation": {
+          "purpose": "Associates public subnet A with the public route table.",
+          "reason": "Ensures subnet A uses the shared public-routing policy."
+        },
+        "PublicSubnetAzBAssociation": {
+          "purpose": "Associates public subnet B with the public route table.",
+          "reason": "Ensures subnet B uses the shared public-routing policy."
+        },
+        "PrivateRouteTableAzA": {
+          "purpose": "Creates the route table for private subnet A.",
+          "reason": "Keeps the first private subnet separate from the public default route."
+        },
+        "PrivateRouteTableAzB": {
+          "purpose": "Creates the route table for private subnet B.",
+          "reason": "Keeps the second private subnet separately routable and isolated."
+        },
+        "PrivateSubnetAzAAssociation": {
+          "purpose": "Associates private subnet A with its dedicated route table.",
+          "reason": "Enforces the intended route policy for the first private subnet."
+        },
+        "PrivateSubnetAzBAssociation": {
+          "purpose": "Associates private subnet B with its dedicated route table.",
+          "reason": "Enforces the intended route policy for the second private subnet."
+        },
+        "PrivateS3Endpoint": {
+          "purpose": "Creates a gateway-type VPC endpoint for Amazon S3.",
+          "reason": "Lets private subnet route tables reach S3 without a NAT Gateway or Internet Gateway route."
+        },
+        "WorkloadSecurityGroup": {
+          "purpose": "Creates an application security group with no ingress or egress rules.",
+          "reason": "Establishes a deny-all starting point; a consuming service must add only the narrowly scoped traffic it requires."
+        }
+      },
+      "ArchitectureLimits": [
+        "This template provisions network resources only; it does not deploy compute or an application.",
+        "The public subnets are public-routing subnets but do not automatically assign public IPv4 addresses.",
+        "The private subnets have no general internet route.",
+        "The S3 gateway endpoint provides private S3 routing only; it is not general-purpose egress.",
+        "The security group allows no ingress or egress until a consuming workload defines reviewed rules.",
+        "This network foundation alone is not a complete production application or a complete account-wide security baseline."
+      ]
+    }
   }
 }
