@@ -1,23 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "Project 001: cost-conscious starter AWS network with isolated private subnet and optional SSM-managed EC2. No inbound access is opened.",
-  "Parameters": {
-    "DeployDemoInstance": {
-      "Type": "String",
-      "Default": "false",
-      "AllowedValues": ["true", "false"],
-      "Description": "Set true only when you explicitly approve EC2 runtime charges."
-    },
-    "InstanceType": {
-      "Type": "String",
-      "Default": "t3.micro",
-      "AllowedValues": ["t3.micro", "t3.small"],
-      "Description": "Demo instance size. Availability and pricing vary by Region and account."
-    }
-  },
-  "Conditions": {
-    "DeployInstance": { "Fn::Equals": [{ "Ref": "DeployDemoInstance" }, "true"] }
-  },
+  "Description": "Production-oriented, multi-AZ AWS VPC foundation with public ingress subnets, isolated application subnets, and private S3 gateway access. No compute, NAT Gateway, load balancer, or paid interface endpoint is provisioned.",
   "Resources": {
     "VPC": {
       "Type": "AWS::EC2::VPC",
@@ -25,114 +8,215 @@
         "CidrBlock": "10.20.0.0/16",
         "EnableDnsSupport": true,
         "EnableDnsHostnames": true,
-        "Tags": [{ "Key": "Name", "Value": "capstone-001-vpc" }, { "Key": "Project", "Value": "001" }]
-      }
-    },
-    "PublicSubnet": {
-      "Type": "AWS::EC2::Subnet",
-      "Properties": {
-        "VpcId": { "Ref": "VPC" },
-        "CidrBlock": "10.20.1.0/24",
-        "AvailabilityZone": { "Fn::Select": [0, { "Fn::GetAZs": "" }] },
-        "MapPublicIpOnLaunch": true,
-        "Tags": [{ "Key": "Name", "Value": "capstone-001-public" }, { "Key": "Project", "Value": "001" }]
-      }
-    },
-    "PrivateSubnet": {
-      "Type": "AWS::EC2::Subnet",
-      "Properties": {
-        "VpcId": { "Ref": "VPC" },
-        "CidrBlock": "10.20.2.0/24",
-        "AvailabilityZone": { "Fn::Select": [0, { "Fn::GetAZs": "" }] },
-        "MapPublicIpOnLaunch": false,
-        "Tags": [{ "Key": "Name", "Value": "capstone-001-private" }, { "Key": "Project", "Value": "001" }]
+        "Tags": [
+          { "Key": "Name", "Value": "aws-network-foundation-001-vpc" },
+          { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "ManagedBy", "Value": "CloudFormation" },
+          { "Key": "Environment", "Value": "foundation" }
+        ]
       }
     },
     "InternetGateway": {
       "Type": "AWS::EC2::InternetGateway",
-      "Properties": { "Tags": [{ "Key": "Name", "Value": "capstone-001-igw" }, { "Key": "Project", "Value": "001" }] }
+      "Properties": {
+        "Tags": [
+          { "Key": "Name", "Value": "aws-network-foundation-001-igw" },
+          { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "ManagedBy", "Value": "CloudFormation" }
+        ]
+      }
     },
     "AttachInternetGateway": {
       "Type": "AWS::EC2::VPCGatewayAttachment",
-      "Properties": { "VpcId": { "Ref": "VPC" }, "InternetGatewayId": { "Ref": "InternetGateway" } }
+      "Properties": {
+        "VpcId": { "Ref": "VPC" },
+        "InternetGatewayId": { "Ref": "InternetGateway" }
+      }
     },
     "PublicRouteTable": {
       "Type": "AWS::EC2::RouteTable",
-      "Properties": { "VpcId": { "Ref": "VPC" }, "Tags": [{ "Key": "Name", "Value": "capstone-001-public-rt" }, { "Key": "Project", "Value": "001" }] }
+      "Properties": {
+        "VpcId": { "Ref": "VPC" },
+        "Tags": [
+          { "Key": "Name", "Value": "aws-network-foundation-001-public-rt" },
+          { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "ManagedBy", "Value": "CloudFormation" }
+        ]
+      }
     },
     "PublicDefaultRoute": {
       "Type": "AWS::EC2::Route",
       "DependsOn": "AttachInternetGateway",
-      "Properties": { "RouteTableId": { "Ref": "PublicRouteTable" }, "DestinationCidrBlock": "0.0.0.0/0", "GatewayId": { "Ref": "InternetGateway" } }
+      "Properties": {
+        "RouteTableId": { "Ref": "PublicRouteTable" },
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": { "Ref": "InternetGateway" }
+      }
     },
-    "PublicSubnetAssociation": {
+    "PublicSubnetA": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": { "Ref": "VPC" },
+        "CidrBlock": "10.20.0.0/24",
+        "AvailabilityZone": { "Fn::Select": [0, { "Fn::GetAZs": "" }] },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          { "Key": "Name", "Value": "aws-network-foundation-001-public-a" },
+          { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "Tier", "Value": "public" }
+        ]
+      }
+    },
+    "PublicSubnetB": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": { "Ref": "VPC" },
+        "CidrBlock": "10.20.1.0/24",
+        "AvailabilityZone": { "Fn::Select": [1, { "Fn::GetAZs": "" }] },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          { "Key": "Name", "Value": "aws-network-foundation-001-public-b" },
+          { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "Tier", "Value": "public" }
+        ]
+      }
+    },
+    "PublicSubnetARouteAssociation": {
       "Type": "AWS::EC2::SubnetRouteTableAssociation",
-      "Properties": { "SubnetId": { "Ref": "PublicSubnet" }, "RouteTableId": { "Ref": "PublicRouteTable" } }
+      "Properties": {
+        "SubnetId": { "Ref": "PublicSubnetA" },
+        "RouteTableId": { "Ref": "PublicRouteTable" }
+      }
     },
-    "PrivateRouteTable": {
+    "PublicSubnetBRouteAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "SubnetId": { "Ref": "PublicSubnetB" },
+        "RouteTableId": { "Ref": "PublicRouteTable" }
+      }
+    },
+    "PrivateSubnetA": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": { "Ref": "VPC" },
+        "CidrBlock": "10.20.16.0/20",
+        "AvailabilityZone": { "Fn::Select": [0, { "Fn::GetAZs": "" }] },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          { "Key": "Name", "Value": "aws-network-foundation-001-private-a" },
+          { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "Tier", "Value": "private" }
+        ]
+      }
+    },
+    "PrivateSubnetB": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": { "Ref": "VPC" },
+        "CidrBlock": "10.20.32.0/20",
+        "AvailabilityZone": { "Fn::Select": [1, { "Fn::GetAZs": "" }] },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          { "Key": "Name", "Value": "aws-network-foundation-001-private-b" },
+          { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "Tier", "Value": "private" }
+        ]
+      }
+    },
+    "PrivateRouteTableA": {
       "Type": "AWS::EC2::RouteTable",
-      "Properties": { "VpcId": { "Ref": "VPC" }, "Tags": [{ "Key": "Name", "Value": "capstone-001-private-rt" }, { "Key": "Project", "Value": "001" }] }
+      "Properties": {
+        "VpcId": { "Ref": "VPC" },
+        "Tags": [
+          { "Key": "Name", "Value": "aws-network-foundation-001-private-a-rt" },
+          { "Key": "PortfolioId", "Value": "001" }
+        ]
+      }
     },
-    "PrivateSubnetAssociation": {
+    "PrivateRouteTableB": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "VpcId": { "Ref": "VPC" },
+        "Tags": [
+          { "Key": "Name", "Value": "aws-network-foundation-001-private-b-rt" },
+          { "Key": "PortfolioId", "Value": "001" }
+        ]
+      }
+    },
+    "PrivateSubnetARouteAssociation": {
       "Type": "AWS::EC2::SubnetRouteTableAssociation",
-      "Properties": { "SubnetId": { "Ref": "PrivateSubnet" }, "RouteTableId": { "Ref": "PrivateRouteTable" } }
+      "Properties": {
+        "SubnetId": { "Ref": "PrivateSubnetA" },
+        "RouteTableId": { "Ref": "PrivateRouteTableA" }
+      }
     },
-    "PrivateS3Endpoint": {
+    "PrivateSubnetBRouteAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "SubnetId": { "Ref": "PrivateSubnetB" },
+        "RouteTableId": { "Ref": "PrivateRouteTableB" }
+      }
+    },
+    "PrivateS3GatewayEndpoint": {
       "Type": "AWS::EC2::VPCEndpoint",
       "Properties": {
         "VpcId": { "Ref": "VPC" },
         "VpcEndpointType": "Gateway",
         "ServiceName": { "Fn::Sub": "com.amazonaws.${AWS::Region}.s3" },
-        "RouteTableIds": [{ "Ref": "PrivateRouteTable" }],
-        "Tags": [{ "Key": "Name", "Value": "capstone-001-s3-endpoint" }, { "Key": "Project", "Value": "001" }]
+        "RouteTableIds": [
+          { "Ref": "PrivateRouteTableA" },
+          { "Ref": "PrivateRouteTableB" }
+        ],
+        "Tags": [
+          { "Key": "Name", "Value": "aws-network-foundation-001-s3-gateway" },
+          { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "ManagedBy", "Value": "CloudFormation" }
+        ]
       }
     },
-    "DemoSecurityGroup": {
+    "WorkloadSecurityGroup": {
       "Type": "AWS::EC2::SecurityGroup",
       "Properties": {
-        "GroupDescription": "No inbound access; outbound allowed for OS and Systems Manager connectivity.",
+        "GroupDescription": "Default-deny workload security group. Add narrowly scoped ingress and egress rules through reviewed application-specific infrastructure.",
         "VpcId": { "Ref": "VPC" },
         "SecurityGroupIngress": [],
-        "SecurityGroupEgress": [{ "IpProtocol": "-1", "CidrIp": "0.0.0.0/0", "Description": "Starter-lab outbound access; restrict for production." }],
-        "Tags": [{ "Key": "Name", "Value": "capstone-001-no-ingress" }, { "Key": "Project", "Value": "001" }]
-      }
-    },
-    "DemoInstanceRole": {
-      "Type": "AWS::IAM::Role",
-      "Condition": "DeployInstance",
-      "Properties": {
-        "AssumeRolePolicyDocument": {
-          "Version": "2012-10-17",
-          "Statement": [{ "Effect": "Allow", "Principal": { "Service": "ec2.amazonaws.com" }, "Action": "sts:AssumeRole" }]
-        },
-        "ManagedPolicyArns": ["arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"],
-        "Tags": [{ "Key": "Name", "Value": "capstone-001-ssm-role" }, { "Key": "Project", "Value": "001" }]
-      }
-    },
-    "DemoInstanceProfile": {
-      "Type": "AWS::IAM::InstanceProfile",
-      "Condition": "DeployInstance",
-      "Properties": { "Roles": [{ "Ref": "DemoInstanceRole" }] }
-    },
-    "DemoInstance": {
-      "Type": "AWS::EC2::Instance",
-      "Condition": "DeployInstance",
-      "Properties": {
-        "ImageId": "{{resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64}}",
-        "InstanceType": { "Ref": "InstanceType" },
-        "SubnetId": { "Ref": "PublicSubnet" },
-        "SecurityGroupIds": [{ "Ref": "DemoSecurityGroup" }],
-        "IamInstanceProfile": { "Ref": "DemoInstanceProfile" },
-        "MetadataOptions": { "HttpEndpoint": "enabled", "HttpTokens": "required", "HttpPutResponseHopLimit": 1 },
-        "Tags": [{ "Key": "Name", "Value": "capstone-001-demo" }, { "Key": "Project", "Value": "001" }]
+        "SecurityGroupEgress": [],
+        "Tags": [
+          { "Key": "Name", "Value": "aws-network-foundation-001-workload-default-deny" },
+          { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "SecurityBoundary", "Value": "default-deny" }
+        ]
       }
     }
   },
   "Outputs": {
-    "VpcId": { "Description": "Created VPC identifier.", "Value": { "Ref": "VPC" } },
-    "PublicSubnetId": { "Description": "Public subnet identifier.", "Value": { "Ref": "PublicSubnet" } },
-    "PrivateSubnetId": { "Description": "Private isolated subnet identifier.", "Value": { "Ref": "PrivateSubnet" } },
-    "S3EndpointId": { "Description": "Private S3 gateway endpoint identifier.", "Value": { "Ref": "PrivateS3Endpoint" } },
-    "DemoInstanceId": { "Condition": "DeployInstance", "Description": "Optional SSM-managed EC2 identifier.", "Value": { "Ref": "DemoInstance" } }
+    "VpcId": {
+      "Description": "VPC identifier.",
+      "Value": { "Ref": "VPC" }
+    },
+    "PublicSubnetAId": {
+      "Description": "Public ingress subnet in the first selected Availability Zone.",
+      "Value": { "Ref": "PublicSubnetA" }
+    },
+    "PublicSubnetBId": {
+      "Description": "Public ingress subnet in the second selected Availability Zone.",
+      "Value": { "Ref": "PublicSubnetB" }
+    },
+    "PrivateSubnetAId": {
+      "Description": "Isolated application subnet in the first selected Availability Zone.",
+      "Value": { "Ref": "PrivateSubnetA" }
+    },
+    "PrivateSubnetBId": {
+      "Description": "Isolated application subnet in the second selected Availability Zone.",
+      "Value": { "Ref": "PrivateSubnetB" }
+    },
+    "WorkloadSecurityGroupId": {
+      "Description": "Default-deny security group for workloads attached to this VPC.",
+      "Value": { "Ref": "WorkloadSecurityGroup" }
+    },
+    "PrivateS3GatewayEndpointId": {
+      "Description": "S3 gateway endpoint associated with both private route tables.",
+      "Value": { "Ref": "PrivateS3GatewayEndpoint" }
+    }
   }
 }
