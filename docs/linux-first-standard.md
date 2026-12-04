@@ -113,3 +113,16 @@ Do not use `CAPSTONE`, `DEMO`, `PRACTICE`, or similar training labels in public-
 ## 10. Completion rule
 
 A deliverable is accepted only after its documented operation has been reproduced from a clean Linux environment, applicable tests pass, cloud and deployment claims are supported by real evidence, teardown or retention is verified, and an independent QA report is signed off. A repository shell or README scaffold is not an accepted delivery.
+
+
+## 11. Explain every code file for a beginner
+
+Every Bash script, shell command, source file, configuration, infrastructure template, test, and CI workflow must explain why it exists and what work it performs. Use explanatory comments, docstrings, JSDoc, or format-native descriptions for important logic. Do not write comments that merely restate the next line.
+
+Every code-bearing delivery must include `docs/implementation-guide.md` (or an equivalent) listing every source file and explaining its purpose, execution order, inputs, outputs, dependencies, permissions, side effects, cost and destructive risks, failure behavior, example commands, and verification method. Explain the relationship between scripts that call one another.
+
+For JSON files, do not insert comments that would make the file invalid. Use native descriptions/metadata where supported and document important fields and resource IDs in the implementation guide. For YAML and workflow files, use valid YAML comments or the guide. Mocked tests must explain exactly what is mocked and what real provider behavior remains unverified.
+
+Use plain language first and technical detail second. Define unfamiliar terms and explain all security-sensitive and billable commands before asking a beginner to run them. Public-facing descriptions should use real service, application, infrastructure, deployment, release, and operational terminology rather than demo, practice, toy, or classroom-project labels.
+
+A delivery cannot pass independent QA while a source file is unexplained or its implementation guide is stale.
