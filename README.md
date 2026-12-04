@@ -4,7 +4,7 @@
 **Release status:** RELEASE HOLD — AWS SERVICE VALIDATION AND LIVE ACCEPTANCE PENDING  
 **Primary implementation:** AWS CloudFormation · AWS CLI v2 · Bash · Ubuntu Linux
 
-This repository defines a repeatable AWS network foundation for workloads that require public ingress boundaries and isolated application subnets across two Availability Zones. It is built as infrastructure that can be reviewed, deployed, operated, and removed through a controlled release process.
+This repository defines a repeatable AWS network foundation for workloads that require public ingress boundaries and isolated application subnets across two Availability Zones. It is built as infrastructure that can be reviewed, deployed, operated, and removed through a controlled release process. It follows the portfolio-wide [production delivery standard](docs/production-delivery-standard.md) and [Linux-first implementation standard](docs/linux-first-standard.md).
 
 ## Service architecture
 
