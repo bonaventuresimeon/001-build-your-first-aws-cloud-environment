@@ -1,6 +1,6 @@
-# Project 001 QA report
+# 001: Secure AWS Network Foundation — QA report
 
-**Status:** IN PROGRESS — NOT CERTIFIED  
+**Status:** ENGINEERING BUILD — NOT PRODUCTION CERTIFIED  
 **Current implementation standard:** Linux-first (Ubuntu, Bash, Python 3, AWS CLI v2)
 
 ## Current implementation
@@ -49,4 +49,4 @@ Historical evidence files:
 
 ## Evidence policy
 
-No live screenshots, deployment logs, AWS test results, or successful CI result are claimed until actually captured. Do not mark the project COMPLETE based solely on static validation. Any live deployment requires separate explicit approval and cost acknowledgement.
+No live screenshots, deployment logs, AWS test results, or successful CI result are claimed until actually captured. Do not mark the deployment COMPLETE based solely on static validation. Any live deployment requires separate explicit approval and cost acknowledgement.
