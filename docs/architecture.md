@@ -8,8 +8,8 @@ Provide a multi-Availability-Zone VPC foundation with explicit public ingress bo
 
 | Tier | Availability Zone A | Availability Zone B | Route policy |
 |---|---|---|---|
-| Public ingress | 10.20.0.0/24 | 10.20.1.0/24 | Default route to Internet Gateway |
-| Isolated application | 10.20.16.0/20 | 10.20.32.0/20 | No general internet default route |
+| Public ingress | 10.20.1.0/24 | 10.20.2.0/24 | Default route to Internet Gateway |
+| Isolated application | 10.20.101.0/24 | 10.20.102.0/24 | No general internet default route |
 
 VPC CIDR: 10.20.0.0/16.
 
