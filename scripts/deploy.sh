@@ -90,6 +90,14 @@ if [[ "$PLAN" == "false" && "$EXECUTE" == "false" ]]; then
   exit 0
 fi
 
+if [[ "$PLAN" == "true" || "$EXECUTE" == "true" ]]; then
+  AZ_COUNT="$(aws ec2 describe-availability-zones --filters Name=state,Values=available --query 'length(AvailabilityZones)' --output text --region "$REGION")"
+  [[ "$AZ_COUNT" =~ ^[0-9]+$ && "$AZ_COUNT" -ge 2 ]] || {
+    echo "ERROR: the selected Region must expose at least two available Availability Zones to this account." >&2; exit 1;
+  }
+  echo "Availability Zone preflight passed: $AZ_COUNT zones available."
+fi
+
 if [[ "$PLAN" == "true" ]]; then
   echo "Creating a non-executed CloudFormation change set. No infrastructure will be provisioned."
   aws cloudformation deploy \
