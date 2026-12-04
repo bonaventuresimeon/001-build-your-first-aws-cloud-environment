@@ -24,7 +24,7 @@ printf '%s\n' "$*" >> "$AWS_CALL_LOG"
 
 case "$1 $2" in
   "sts get-caller-identity")
-    printf '%s\n' "$MOCK_AWS_ACCOUNT"
+    printf '{"Account":"%s"}\n' "$MOCK_AWS_ACCOUNT"
     ;;
   "cloudformation describe-change-set")
     cat <<'JSON'
