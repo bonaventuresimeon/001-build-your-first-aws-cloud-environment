@@ -128,7 +128,7 @@ if [[ "$PLAN" == "true" ]]; then
     --stack-name "$STACK_NAME" \
     --region "$REGION" \
     --no-execute-changeset \
-    --tags PortfolioId=001 ManagedBy=CloudFormation Environment=foundation
+    --tags PortfolioId=001 ReleaseId=aws-network-foundation-001 ManagedBy=CloudFormation Environment=foundation
   echo "Change set created but NOT executed. Retrieve its ARN with list-change-sets and review it with describe-change-set."
   exit 0
 fi
