@@ -38,6 +38,7 @@ bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region us-east-1 >/de
 bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region us-east-1 --plan --expected-account-id 123456789012 >/dev/null
 grep -q -- "cloudformation deploy" "$AWS_CALL_LOG"
 grep -q -- "no-execute-changeset" "$AWS_CALL_LOG"
+grep -q -- "ReleaseId=aws-network-foundation-001" "$AWS_CALL_LOG"
 grep -q -- "PLAN_ONLY" "$AWS_CALL_LOG"
 if grep -q -- "DEPLOY_EXECUTED" "$AWS_CALL_LOG"; then
   echo "FAIL: plan mode attempted to execute infrastructure." >&2; exit 1
