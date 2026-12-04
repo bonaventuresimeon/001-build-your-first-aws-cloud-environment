@@ -1,8 +1,14 @@
-# 001: Secure AWS Network Foundation — QA report
+# 001: Build Your First AWS Environment — QA report
 
 **Delivery status:** SOURCE AND EXPLANATION WORK IN PROGRESS — NOT LIVE-VALIDATED  
 **Architecture baseline:** Two Availability Zones, four subnets, no compute, no paid network appliances  
 **Execution baseline:** Ubuntu/Linux, Bash, Python 3, Node.js 24, AWS CLI v2
+
+## Project identity and scope
+
+The GitHub repository is named `001-build-your-first-aws-cloud-environment`. Its project title is **001: Build Your First AWS Environment**. The current deployable implementation is the secure network foundation for that first environment; it does not provision an application or compute workload.
+
+The beginner sequence and official AWS learning references are documented in [First AWS Environment Guide](first-aws-environment-guide.md).
 
 ## Current implementation
 
@@ -38,6 +44,10 @@
 - GitHub Actions now includes every operational shell script, both mocked safety suites, Node tests, JSON parsing, ShellCheck, and cfn-lint.
 - A successful GitHub-hosted workflow run for the current commit is not yet confirmed.
 - Older Linux evidence files describe the earlier single-AZ implementation and are historical only; they do not certify the current two-AZ template or scripts.
+
+## Latest repository change
+
+Commit `300d117f0084acb8ecd828ab3dc716d703781353` corrects the mock AWS caller-identity response in the change-set cancellation test so it matches the JSON response shape expected by the AWS CLI consumer. The correction is committed on `main`. The full mock suite still requires a clean Linux execution; no pass is claimed from the Windows/Git Bash troubleshooting attempt.
 
 ## GitHub Actions investigation
 
