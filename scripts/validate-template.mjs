@@ -1,3 +1,14 @@
+/*
+ * PURPOSE: inspect the CloudFormation JSON locally and reject unsafe or
+ * structurally inconsistent network definitions before AWS is contacted.
+ * WHY: provider validation should not be the first place address overlap,
+ * wrong route associations, or unsafe security defaults are discovered.
+ * INPUT: infra/network-baseline.json, read relative to this module.
+ * OUTPUT: PASS/FAIL messages and a non-zero exit when an invariant is broken.
+ * SIDE EFFECTS: local file read only; no credentials and no AWS API calls.
+ * LIMIT: this is a portfolio-specific structural validator, not cfn-lint
+ * and not AWS CloudFormation service-side validation.
+ */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -40,6 +51,8 @@ if (JSON.stringify(azRule) !== JSON.stringify({
   }]
 })) issues.push('CloudFormation must reject duplicate Availability Zone selections');
 
+// Convert dotted IPv4 notation to an integer so subnet ranges can be compared.
+// This detects overlaps and addresses outside the VPC CIDR; it creates no AWS resources.
 function ipv4ToInt(address) {
   const octets = address.split('.').map(Number);
   if (octets.length !== 4 || octets.some(x => !Number.isInteger(x) || x < 0 || x > 255)) {
@@ -47,6 +60,8 @@ function ipv4ToInt(address) {
   }
   return octets.reduce((value, octet) => (value * 256) + octet, 0);
 }
+// Turn an address/prefix pair into an inclusive start/end range.
+// The result is used for validation only; it does not allocate addresses in AWS.
 function cidrRange(cidr) {
   const [address, prefixText] = String(cidr).split('/');
   const prefix = Number(prefixText);
@@ -94,6 +109,8 @@ if (publicRoute?.DestinationCidrBlock !== '0.0.0.0/0' || publicRoute?.GatewayId?
     publicRoute?.RouteTableId?.Ref !== 'PublicRouteTable') {
   issues.push('public default route must use the Internet Gateway and public route table');
 }
+// Each subnet must use its intended route table. A wrong association can
+// accidentally give an application subnet a route to the public internet.
 const associationSpecs = [
   ['PublicSubnetAzAAssociation','PublicSubnetAzA','PublicRouteTable'],
   ['PublicSubnetAzBAssociation','PublicSubnetAzB','PublicRouteTable'],
@@ -111,6 +128,7 @@ if (internetRoutes.length !== 1 || internetRoutes[0].Properties?.RouteTableId?.R
   issues.push('only the public route table may contain a default internet route');
 }
 
+// S3 Gateway Endpoint routing must be present in both isolated subnet route tables.
 const endpoint = resources.PrivateS3Endpoint?.Properties;
 if (endpoint?.VpcEndpointType !== 'Gateway') issues.push('private S3 access must use a gateway endpoint');
 const serviceName = endpoint?.ServiceName?.['Fn::Sub'] ?? '';
@@ -128,6 +146,8 @@ if (!Array.isArray(securityGroup?.SecurityGroupEgress) || securityGroup.Security
   issues.push('workload security group must have no egress rules');
 }
 
+// This foundation excludes compute and recurring-cost network services.
+// Those belong in separately reviewed service releases.
 const prohibited = new Set([
   'AWS::EC2::Instance','AWS::EC2::NatGateway','AWS::RDS::DBInstance',
   'AWS::ElasticLoadBalancingV2::LoadBalancer','AWS::EC2::EIP'
