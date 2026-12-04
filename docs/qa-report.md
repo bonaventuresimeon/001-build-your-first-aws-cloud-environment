@@ -77,6 +77,17 @@ Earlier hosted runs, including run ID 47409968488, failed before usable executab
 - Billing review after the provider reporting delay.
 - Independent fresh-clone reproduction and final QA sign-off.
 
+## Community and sponsorship configuration
+
+Community files are prepared on branch `community/discussions-sponsorship-20261204` and are not yet merged into the default branch.
+
+- Discussion forms prepared: General, Ideas, Q&A, and Show and Tell.
+- Recommended category plan and moderation guidance are documented in `docs/community-and-sponsorship.md`.
+- Repository setting currently reads `has_discussions: false`; a repository administrator must enable Discussions in Settings before categories and forms are active.
+- `SUPPORT.md` records the interim Skrill contact email supplied by the maintainer.
+- `.github/FUNDING.yml` uses a `mailto:` contact route only; it is not a Skrill payment/checkout URL. The public Skrill URL remains pending.
+- GitHub Sponsors profile approval and payout/tax setup are not confirmed. No live GitHub Sponsors profile is advertised.
+
 ## Execution boundary
 
 No AWS credentials were used for these source and documentation updates. No AWS API calls, infrastructure planning, resource creation, resource deletion, or billable cloud usage were initiated during this work. No change set has been created by this assistant for the user's account.
