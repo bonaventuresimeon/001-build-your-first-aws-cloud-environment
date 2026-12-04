@@ -192,6 +192,23 @@ CHANGE_SET_JSON="$(aws cloudformation describe-change-set \
   --include-property-values \
   --output json)"
 
+STACK_JSON="$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$REGION" --output json)"
+python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+stacks = data.get("Stacks", [])
+if len(stacks) != 1 or stacks[0].get("StackStatus") != "REVIEW_IN_PROGRESS":
+    raise SystemExit("ERROR: target stack is not the expected unexecuted REVIEW_IN_PROGRESS placeholder.")
+tags = {item.get("Key"): item.get("Value") for item in stacks[0].get("Tags", [])}
+for key, value in {
+    "PortfolioId": "001",
+    "PortfolioSequence": "001",
+    "ReleaseId": "aws-network-foundation-001"
+}.items():
+    if tags.get(key) != value:
+        raise SystemExit("ERROR: target stack is missing required ownership tag " + key)
+' <<<"$STACK_JSON"
+
 CHANGE_SET_TYPE="$(python3 -c '
 import json, sys
 expected_stack, expected_account, expected_region, expected_change_set_arn = sys.argv[1:]
