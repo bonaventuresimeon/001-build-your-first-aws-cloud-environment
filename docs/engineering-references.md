@@ -36,3 +36,31 @@ These upstream references explain the shell, validation, CI and infrastructure b
 - Read the CloudFormation change-set references to understand why planning and resource execution are separate commands.
 
 These references explain product behavior; they are not evidence that this specific release has passed CI, deployed to AWS, or completed cleanup. Those claims require actual execution records.
+
+
+## Current infrastructure and release engineering references
+
+12. [AWS VPC subnet route tables](https://docs.aws.amazon.com/vpc/latest/userguide/subnet-route-tables.html) — explains that every subnet is associated with one route table, how destinations and targets direct traffic, and why explicit route-table associations make network behavior easier to audit.
+13. [AWS CloudFormation change sets](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html) — explains the plan/review/execute lifecycle. A change set shows proposed resource additions, modifications, deletions and replacements before execution; it does not guarantee the eventual operation will succeed.
+14. [Create a CloudFormation change set](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets-create.html) — describes how a change set is created from a template and parameter values.
+15. [Drift-aware CloudFormation change sets](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/drift-aware-change-sets.html) — explains how actual resource state can differ from the previous template and how a three-way comparison can make those differences visible. Support is resource-type dependent.
+16. [AWS CloudFormation template validation](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/template-guide.html) — distinguishes basic provider template validation from local schema, property and best-practice checks.
+17. [AWS CloudFormation Linter (cfn-lint)](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/cfn-lint.html) — validates JSON/YAML templates against resource provider schemas and additional rules. The docs explain installation, Region selection, exit codes and CI integration.
+18. [AWS CloudFormation Validate (cfn-validate)](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/cloudformation-validate.html) — the current AWS documentation describes a local validator that can check template structure, references, security and best practices without AWS credentials after installation. Evaluate its availability and maturity before making it a mandatory CI dependency; do not assume it replaces provider-side validation.
+19. [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/userguide/waf.html) — provides a structured review across operational excellence, security, reliability, performance efficiency, cost optimization and sustainability.
+20. [AWS Well-Architected cloud workloads](https://docs.aws.amazon.com/wellarchitected/latest/framework/workloads.html) — describes how to assess individual workloads after the foundational environment is established.
+21. [GNU Bash set builtin](https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html) — authoritative detail for -e, -u, -E and pipefail, including important exceptions to errexit. This is why scripts must not claim that set -e catches every possible failure.
+22. [GitHub Actions workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) — documents triggers, permissions, concurrency, jobs, runners and steps.
+23. [GitHub-hosted runners](https://docs.github.com/en/actions/using-github-hosted-runners/about-github-hosted-runners) — explains the managed Linux runner environment used by the validation workflow.
+
+## How these references affect this release
+
+- The route-table documentation supports the explicit association of every subnet with its intended route table.
+- CloudFormation change-set documentation supports the separation between planning and an approved resource-changing execution.
+- The drift documentation reinforces that the template is not proof of actual network state; service-side verification remains necessary.
+- cfn-lint and cfn-validate provide local validation options, but their checks are not a substitute for AWS provider validation or an actual deployment.
+- The Well-Architected Framework is a review lens, not a certification. This release must assess all six pillars and document trade-offs.
+- Bash strict mode improves failure visibility but has documented exceptions. Scripts still need explicit return-code handling and tests around critical operations.
+- GitHub Actions must be evaluated by its actual run result, job steps and logs. A queued or pre-step failure is not a passing CI result.
+
+These are primary-source references. They explain tool and provider behavior; they do not prove that this repository's current source passed validation, that AWS resources were created, or that cleanup succeeded.
