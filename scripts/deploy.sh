@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+# PURPOSE: validate the AWS network template, create a review-only CloudFormation
+# change set, or execute one exact change set after explicit operator approval.
+# WHY: one repeatable, account-scoped path is safer than manually copying cloud commands.
+# MODES: default = local-only validation; --plan = create a non-executed change set;
+# --execute = execute only the exact previously reviewed CREATE change set.
+# INPUTS: stack name, Region, expected account ID, optional change-set ARN and approvals.
+# SIDE EFFECTS: --plan creates a CloudFormation placeholder/change set; --execute
+# creates live network resources and may incur AWS usage charges.
+# SAFETY: verifies account, Region, release tags, exact resource set and typed ARN.
+# Read docs/implementation-guide.md before running any AWS-changing command.
 set -Eeuo pipefail
 
 usage() {
@@ -22,6 +32,7 @@ Execute the exact reviewed CREATE change set:
 USAGE
 }
 
+# These variables hold operator input; empty values are rejected before AWS is called.
 STACK_NAME=""
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-}}"
 PLAN="false"
@@ -31,6 +42,7 @@ EXPECTED_ACCOUNT_ID=""
 CHANGE_SET_ARN=""
 CONFIRM_CHANGE_SET_ARN=""
 
+# Parse named options so command order is flexible and unknown options are rejected.
 while (($#)); do
   case "$1" in
     --stack-name) STACK_NAME="${2:?Missing value for --stack-name}"; shift 2 ;;
@@ -56,7 +68,9 @@ done
   exit 2
 }
 
-if [[ "$PLAN" == "true" ]]; then
+# PLAN MODE: discover account-visible Availability Zones, validate with AWS,
+  # and create a change set without executing resource changes.
+  if [[ "$PLAN" == "true" ]]; then
   [[ -z "$CHANGE_SET_ARN" && -z "$CONFIRM_CHANGE_SET_ARN" ]] || {
     echo "ERROR: do not pass change-set ARN arguments with --plan." >&2
     exit 2
@@ -89,6 +103,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEMPLATE="$ROOT_DIR/infra/network-baseline.json"
 [[ -f "$TEMPLATE" ]] || { echo "ERROR: CloudFormation template not found: $TEMPLATE" >&2; exit 1; }
 
+# Run local structural checks before making any provider API call.
 node "$ROOT_DIR/scripts/validate-template.mjs"
 
 echo "AWS network foundation release configuration"
@@ -100,6 +115,7 @@ echo "  Load balancers: none"
 echo "  Paid interface endpoints: none"
 echo "  Template: $TEMPLATE"
 
+# Default mode stops here: it reads local files and does not contact AWS.
 if [[ "$PLAN" == "false" && "$EXECUTE" == "false" ]]; then
   echo "LOCAL VALIDATION ONLY: no AWS CLI calls and no resources created."
   echo "Use --plan --expected-account-id to create a CloudFormation change set for review."
@@ -185,6 +201,7 @@ print(items[-1]["ChangeSetId"])
   exit 0
 fi
 
+# EXECUTION MODE: inspect the exact supplied change-set ARN before considering execution.
 CHANGE_SET_JSON="$(aws cloudformation describe-change-set \
   --change-set-name "$CHANGE_SET_ARN" \
   --stack-name "$STACK_NAME" \
@@ -288,6 +305,7 @@ print("CREATE")
 echo "The change set passed structural execution checks for the approved 17-resource, two-AZ network foundation."
 echo "Review its ARN and resource actions before authorizing it:"
 echo "$CHANGE_SET_ARN"
+# Require a second, interactive confirmation of the complete ARN before the destructive boundary.
 read -r -p "Type the full change-set ARN to authorize execution: " typed_change_set
 [[ "$typed_change_set" == "$CHANGE_SET_ARN" ]] || {
   echo "Execution cancelled: typed change-set ARN did not match."
