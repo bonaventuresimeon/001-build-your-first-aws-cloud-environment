@@ -1,3 +1,12 @@
+/*
+ * PURPOSE: verify the network architecture using Node's built-in test runner.
+ * WHY: a source edit could accidentally alter CIDRs, route isolation, network
+ * exposure, endpoint placement, or the cost scope.
+ * FIXTURE: the committed CloudFormation JSON template.
+ * SIDE EFFECTS: local file read only; no AWS CLI calls or cloud changes.
+ * LIMIT: passing tests prove these structural assertions only, not AWS acceptance
+ * or successful deployment into a live account.
+ */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
