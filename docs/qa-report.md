@@ -11,7 +11,7 @@
 - Linux Bash deployment script added at `scripts/deploy.sh`.
 - Linux shell syntax check passed under GNU Bash 5.2.37.
 - Mock-AWS safety tests passed for dry-run, missing cost acknowledgement, teardown confirmation mismatch, and CloudFormation IAM capability.
-- Evidence recorded in `evidence/linux-shell-validation.txt` (no real AWS API calls were made).
+- Evidence recorded in `evidence/linux-shell-validation.txt`; the mock-AWS guard tests used an isolated minimal CloudFormation fixture, not a live AWS template deployment.
 - Linux Bash guarded teardown script added at `scripts/destroy.sh`.
 - README rewritten with Ubuntu setup, AWS SSO authentication, Bash commands, dry-run deployment, guarded deployment, verification, and teardown.
 - GitHub Actions workflow changed to `ubuntu-latest` and now includes Bash syntax validation and Python JSON parsing.
