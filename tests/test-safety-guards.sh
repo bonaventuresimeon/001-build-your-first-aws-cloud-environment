@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# PURPOSE: prove that deployment approval and account-scope gates work as intended.
+# WHY: a regression must not allow accidental AWS changes or deletion.
+# METHOD: place a fake aws executable first in PATH and record every call it receives.
+# The fake CLI returns controlled responses; it never contacts AWS.
+# COVERAGE: local-only mode, account/charge acknowledgement, AZ planning,
+# non-executed change-set review, exact ARN approval and execution checks.
+# LIMIT: mocked responses do not prove real AWS service behavior or availability.
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -8,6 +15,8 @@ export AWS_CALL_LOG="$TMP_DIR/aws-calls.log"
 mkdir -p "$TMP_DIR/bin"
 : > "$AWS_CALL_LOG"
 
+# Create a temporary AWS CLI substitute. The system under test calls this
+# program instead of the real CLI, allowing every attempted API call to be inspected.
 cat > "$TMP_DIR/bin/aws" <<'MOCK_AWS'
 #!/usr/bin/env bash
 set -Eeuo pipefail
@@ -118,6 +127,7 @@ REGION="us-east-1"
 ACCOUNT="123456789012"
 ARN="arn:aws:cloudformation:us-east-1:123456789012:changeSet/network-plan/abc123"
 
+# Local validation is the safest entry point and must not require AWS credentials.
 # Local validation must not call the AWS CLI.
 bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region "$REGION" >/dev/null
 [[ ! -s "$AWS_CALL_LOG" ]] || { echo "FAIL: local validation called AWS." >&2; exit 1; }
@@ -140,6 +150,7 @@ fi
 }
 export MOCK_AWS_ACCOUNT="$ACCOUNT"
 
+# Planning may use read and plan APIs but must never execute the proposed changes.
 # Planning must create a non-executed change set and select two available standard AZs.
 : > "$AWS_CALL_LOG"
 bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region "$REGION" --plan --expected-account-id "$ACCOUNT" >/dev/null
@@ -184,6 +195,7 @@ fi
 }
 unset MOCK_INVALID_CHANGE_SET_TAGS
 
+# Only after every approval gate passes may the exact reviewed change set execute.
 # A valid reviewed change set can execute only after the operator types its full ARN.
 : > "$AWS_CALL_LOG"
 printf '%s\n' "$ARN" | bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region "$REGION" \
