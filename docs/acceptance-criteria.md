@@ -1,4 +1,4 @@
-# Acceptance criteria
+# 001: Secure AWS Network Foundation — acceptance criteria
 
 ## Linux static / local validation
 - [ ] Ubuntu/Linux environment and required tool versions recorded.
@@ -45,4 +45,4 @@
 - [ ] Reproduce deployment only with a separately approved AWS account/session.
 - [ ] Reviewer signs off the evidence and security/cost controls.
 
-A project is not COMPLETE until all applicable criteria have evidence. A local static pass alone is not completion.
+A deployment is not COMPLETE until all applicable criteria have evidence. A local static pass alone is not completion.
