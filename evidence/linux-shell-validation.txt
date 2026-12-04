@@ -1,3 +1,7 @@
+# HISTORICAL EVIDENCE — NOT VALID FOR THE CURRENT TWO-AZ RELEASE
+# Captured for an earlier implementation. Do not use this file to claim current-source validation.
+# See evidence/README.md and docs/qa-report.md for the current acceptance evidence requirements.
+
 # Linux shell validation evidence
 
 **Environment:** Linux x86_64 execution container  
