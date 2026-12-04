@@ -10,14 +10,14 @@ A cloud network foundation provides the segmented connectivity and controlled se
 
 You will use an Ubuntu/Linux terminal, Bash, Python 3, Git, and AWS CLI v2. The same workflow can run on an Ubuntu cloud VM or your local Linux workstation. This deployment follows the portfolio-wide [Linux-first implementation standard](docs/linux-first-standard.md).
 
-## Learning objectives
+## Operational capabilities
 
 By completing this deployment, you will be able to:
 - Explain what a VPC, subnet, route table, Internet Gateway, and VPC endpoint do.
 - Use Linux shell commands and AWS CLI to validate and deploy infrastructure.
 - Read and understand an AWS CloudFormation template.
 - Apply least-privilege access, credential hygiene, and cost-awareness.
-- Verify deployed resources and safely remove the lab.
+- Verify deployed resources and safely remove the AWS network stack.
 
 ## Architecture and scope
 
@@ -26,9 +26,9 @@ By completing this deployment, you will be able to:
 - Internet Gateway and public route table.
 - Private S3 gateway endpoint.
 - Security group with no inbound rules.
-- Optional Amazon Linux 2023 EC2 workloadnstration, disabled by default and managed through Systems Manager rather than SSH.
+- Optional Amazon Linux 2023 EC2 workload, disabled by default and managed through Systems Manager rather than SSH.
 
-This is a single-Availability-Zone learning baseline, not a production high-availability architecture. A NAT Gateway is intentionally excluded to avoid recurring cost. The optional EC2 instance is placed in the public subnet but has no inbound security-group rules; Systems Manager connectivity requires the appropriate network egress and instance prerequisites. Review regional service availability and pricing before enabling it.
+This is a single-Availability-Zone network foundation, not a production high-availability architecture. A NAT Gateway is intentionally excluded to avoid recurring cost. The optional EC2 instance is placed in the public subnet but has no inbound security-group rules; Systems Manager connectivity requires the appropriate network egress and instance prerequisites. Review regional service availability and pricing before enabling it.
 
 ## Prerequisites
 
@@ -92,9 +92,9 @@ print("PASS: template parses; EC2 is opt-in; no inbound security-group rules.")
 PY
 ```
 
-## Dry-run deployment
+## Deployment preflight
 
-A dry run is the default. It validates local inputs and prints the intended deployment without creating AWS resources.
+A non-mutating preflight is the default. It validates local inputs and prints the intended deployment without creating AWS resources.
 
 ```bash
 bash scripts/deploy.sh --stack-name portfolio-001-network --region "$AWS_REGION"
@@ -114,7 +114,7 @@ bash scripts/deploy.sh \
   --acknowledge-potential-charges
 ```
 
-The optional EC2 workloadnstration must be explicitly enabled:
+The optional EC2 workload must be explicitly enabled:
 
 ```bash
 bash scripts/deploy.sh \
@@ -141,9 +141,9 @@ aws ec2 describe-vpcs \
   --region "$AWS_REGION"
 ```
 
-If EC2 was enabled, verify Systems Manager registration and connect through Session Manager. Do not open inbound SSH merely to make the workloadnstration work.
+If EC2 was enabled, verify Systems Manager registration and connect through Session Manager. Do not open inbound SSH merely to make the workload work.
 
-## Tear down the lab
+## Remove the AWS network stack
 
 Deletion is also guarded. The script requires an explicit execution flag, an exact stack-name confirmation argument, and interactive confirmation.
 
