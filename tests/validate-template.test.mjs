@@ -18,12 +18,12 @@ test('private subnet has no general internet route', () => {
 });
 
 test('EC2 is opt-in, SSM-managed, and has no inbound rules', () => {
-  assert.equal(template.Parameters.DeployDemoInstance.Default, 'false');
-  assert.equal(resources.DemoInstance.Condition, 'DeployInstance');
-  assert.equal(resources.DemoInstanceRole.Condition, 'DeployInstance');
-  assert.equal(resources.DemoInstance.Properties.MetadataOptions.HttpTokens, 'required');
-  assert.ok(resources.DemoInstanceRole.Properties.ManagedPolicyArns.includes('arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore'));
-  assert.deepEqual(resources.DemoSecurityGroup.Properties.SecurityGroupIngress, []);
+  assert.equal(template.Parameters.DeployWorkloadInstance.Default, 'false');
+  assert.equal(resources.WorkloadInstance.Condition, 'DeployInstance');
+  assert.equal(resources.WorkloadInstanceRole.Condition, 'DeployInstance');
+  assert.equal(resources.WorkloadInstance.Properties.MetadataOptions.HttpTokens, 'required');
+  assert.ok(resources.WorkloadInstanceRole.Properties.ManagedPolicyArns.includes('arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore'));
+  assert.deepEqual(resources.WorkloadSecurityGroup.Properties.SecurityGroupIngress, []);
   assert.ok(!JSON.stringify(template).match(/AWS_ACCESS_KEY_ID|aws_secret_access_key|-----BEGIN .*PRIVATE KEY-----/i));
 });
 
