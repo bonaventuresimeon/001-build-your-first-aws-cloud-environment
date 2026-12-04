@@ -1,6 +1,16 @@
-# Release acceptance criteria — 001 AWS Network Foundation
+# Release acceptance criteria — 001: Build Your First AWS Environment
 
 A release is accepted only when the applicable evidence is attached to this repository and independently reviewed.
+
+## First-environment readiness
+
+- [ ] AWS account owner confirms account access and primary contact details.
+- [ ] Root-user multi-factor authentication (MFA) is enabled and root credentials are safeguarded.
+- [ ] A separate administrative identity is used for normal work; temporary credentials and least privilege are preferred.
+- [ ] A cost budget and email alert thresholds are configured before live resource creation.
+- [ ] The operator understands that budget alerts are notifications, not hard spending caps.
+- [ ] The approved AWS Region and expected account ID are independently confirmed.
+- [ ] No credentials, access keys, MFA codes, tokens, or account secrets are committed to GitHub.
 
 ## Source and architecture
 
