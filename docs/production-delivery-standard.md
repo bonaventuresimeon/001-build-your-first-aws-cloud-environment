@@ -143,3 +143,20 @@ GitHub Sponsors links must only be added after the account's Sponsors profile is
 A deliverable is accepted only when its documented use case works, its applicable tests pass, its deployment and operations are reproducible, security and cost controls are evidenced, rollback or recovery is validated where relevant, and an independent reviewer can reproduce the result from a clean checkout.
 
 **Current delivery state:** Repository 001 is being brought into alignment with this standard. The remaining repositories must be implemented and verified in sequence; no portfolio-wide completion is implied by this standard's publication.
+
+
+## 12. Source-code explanations and beginner documentation
+
+Every code-bearing delivery must explain both the **reason** its files exist and the work they perform. This requirement applies to all scripts, Bash files, source code, infrastructure definitions, configurations, tests, CI/CD workflows, deployment manifests, policies, and automation files across all 330 repositories.
+
+Each implementation file must include useful inline comments, docstrings, JSDoc, native descriptions, or equivalent explanation. Comments must explain intent, decisions, operational consequences, and safety boundaries rather than repeat the next line.
+
+Every code-bearing repository must include `docs/implementation-guide.md` or an equivalent guide. It must enumerate every source-bearing file and explain its purpose, reason for existence, execution order, inputs, outputs, dependencies, permissions, side effects, failure behavior, risks, run commands, expected results, and verification method. Files that call other files must be explained as part of the same execution flow.
+
+Use beginner-friendly language first, then accurate technical detail. Define acronyms, explain non-obvious commands and configuration fields, and state clearly whether a command is read-only, creates a plan, changes live state, deletes resources, or may incur charges. For tests, explain fixtures and mocks, the behavior being protected, which real systems are not contacted, and what a pass does not prove.
+
+Keep source formats valid. JSON does not support comments; never insert invalid comment syntax. Use schema-native descriptions and metadata where supported, and explain every important resource and key in the implementation guide. YAML, GitHub Actions, containers, Kubernetes and policy files must receive format-valid comments or linked explanations.
+
+Public-facing descriptions must use real service and operational terms. Do not describe a deliverable as a demo, practice exercise, toy, or classroom project. Prefer words such as service, application, platform, release, environment, deployment, infrastructure, or repository. The word choice must never disguise an unverified deployment as live or production-certified.
+
+**Acceptance rule:** a code-bearing delivery is not ready for independent quality assurance until every implementation file has a purpose explanation and the implementation guide matches the exact current source.
