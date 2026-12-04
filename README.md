@@ -126,34 +126,63 @@ The default command performs local checks only. It makes no AWS API calls.
 
 ```bash
 bash scripts/deploy.sh \
-  --stack-name portfolio-001-network \
+  --stack-name aws-network-foundation-001-prod \
   --region "$AWS_REGION"
 ```
 
-## Deploy the network foundation
+## Create and review the AWS change set
 
-Live deployment requires the exact AWS account ID, explicit execution, and explicit acknowledgement of possible AWS usage charges. Review the template and Region before running this command.
+The deployment process is deliberately split into two operations. The first operation validates the template in AWS and creates a non-executed CloudFormation change set. It does not create VPC resources.
 
 ```bash
 bash scripts/deploy.sh \
-  --stack-name portfolio-001-network \
+  --stack-name aws-network-foundation-001-prod \
   --region "$AWS_REGION" \
   --expected-account-id YOUR_12_DIGIT_AWS_ACCOUNT_ID \
+  --plan
+```
+
+The script checks the authenticated account, discovers the first two available Availability Zones visible to that account, passes those exact values to CloudFormation, validates the template, and creates a change set without executing it. It prints the selected Availability Zones and the change-set ARN. Review every resource action and property value in the returned change-set details before moving to execution.
+
+You can retrieve the change-set details again with:
+
+```bash
+aws cloudformation describe-change-set \
+  --stack-name aws-network-foundation-001-prod \
+  --change-set-name YOUR_CHANGE_SET_ARN \
+  --region "$AWS_REGION" \
+  --include-property-values \
+  --output json
+```
+
+The release executor accepts only an available, account- and Region-matched initial CREATE change set that contains the exact approved 17-resource network foundation, required ownership tags, and two distinct Availability Zone parameters.
+
+## Execute the reviewed change set
+
+Execution requires the same full change-set ARN in both arguments, the reviewed 12-digit account ID, explicit charge acknowledgement, and typing the complete ARN again at the interactive prompt.
+
+```bash
+bash scripts/deploy.sh \
+  --stack-name aws-network-foundation-001-prod \
+  --region "$AWS_REGION" \
+  --expected-account-id YOUR_12_DIGIT_AWS_ACCOUNT_ID \
+  --change-set-arn YOUR_CHANGE_SET_ARN \
+  --confirm-change-set-arn YOUR_CHANGE_SET_ARN \
   --execute \
   --acknowledge-potential-charges
 ```
 
-The script verifies the authenticated AWS account before calling CloudFormation. It then runs service-side template validation and deploys the stack with portfolio ownership tags.
+The script verifies the change-set status, account, Region, release tags, parameters, logical resource IDs, resource types, and create-only actions before execution. It then waits for CloudFormation to report `CREATE_COMPLETE`. No AWS deployment takes place during local validation or the change-set planning operation.
 
 ## Verify deployed resources
 
 ```bash
 aws cloudformation describe-stacks \
-  --stack-name portfolio-001-network \
+  --stack-name aws-network-foundation-001-prod \
   --region "$AWS_REGION"
 
 aws cloudformation list-stack-resources \
-  --stack-name portfolio-001-network \
+  --stack-name aws-network-foundation-001-prod \
   --region "$AWS_REGION"
 
 aws ec2 describe-subnets \
@@ -177,7 +206,7 @@ Deletion is a destructive action and requires the expected AWS account, an exact
 
 ```bash
 bash scripts/destroy.sh \
-  --stack-name portfolio-001-network \
+  --stack-name aws-network-foundation-001-prod \
   --region "$AWS_REGION"
 ```
 
@@ -185,14 +214,14 @@ After reviewing the target and deciding that it should be removed:
 
 ```bash
 bash scripts/destroy.sh \
-  --stack-name portfolio-001-network \
+  --stack-name aws-network-foundation-001-prod \
   --region "$AWS_REGION" \
   --expected-account-id YOUR_12_DIGIT_AWS_ACCOUNT_ID \
   --execute \
-  --confirm-stack-name portfolio-001-network
+  --confirm-stack-name aws-network-foundation-001-prod
 ```
 
-The deletion script waits for CloudFormation and then runs the read-only [cleanup audit](scripts/audit-cleanup.sh). That audit checks CloudFormation resource deletion records and searches for remaining resources carrying the unique `PortfolioSequence=001` tag. It fails when it finds retained or unexpectedly surviving resources.
+The deletion script waits for CloudFormation and then runs the read-only [cleanup audit](scripts/audit-cleanup.sh). That audit checks CloudFormation resource deletion records and searches for any remaining resources carrying the unique `ReleaseId=aws-network-foundation-001` tag, including resources surfaced by the AWS Resource Groups Tagging API. It fails when it finds retained or unexpectedly surviving resources.
 
 CloudFormation can retain resources that have a retention policy or that fail deletion. A stack reaching `DELETE_COMPLETE` alone is not enough to certify cleanup; review `DELETE_SKIPPED` resources and any deletion failures. Review the AWS Billing console after its reporting delay. This release cannot guarantee that the entire AWS account has no other billable usage.
 
@@ -200,7 +229,7 @@ CloudFormation can retain resources that have a retention policy or that fail de
 
 - No credentials, private keys, account identifiers, or tokens are stored in source.
 - The deployment script checks the authenticated AWS account against the expected 12-digit account ID.
-- All network resources use `PortfolioSequence=001` tags for targeted inventory and cleanup checks.
+- Persistent network resources carry `PortfolioSequence=001` and `ReleaseId=aws-network-foundation-001` tags for release-specific inventory and cleanup checks.
 - Workload security group ingress and egress are both denied by default.
 - Private subnets have no general internet route.
 - No compute or paid network appliance is created by this foundation.
@@ -232,7 +261,7 @@ GitHub Sponsors links will only be added after the Sponsors profile is verified 
 
 - [x] Two-Availability-Zone CloudFormation network architecture authored.
 - [x] Ubuntu/Linux Bash deployment, deletion, and residual-resource audit scripts authored.
-- [x] Account verification, explicit execution approval, and cost acknowledgement gates authored.
+- [x] Account verification, reviewed change-set execution, interactive confirmation, and cost acknowledgement gates authored.
 - [x] Structural and mock-AWS safety tests authored.
 - [ ] Current-source local test run and evidence refresh.
 - [ ] Successful GitHub-hosted CI run.
