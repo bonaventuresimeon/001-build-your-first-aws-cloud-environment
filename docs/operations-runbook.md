@@ -1,56 +1,100 @@
 # Operations runbook
 
+This runbook is for an operator who is responsible for approving and operating the AWS network foundation. Read docs/implementation-guide.md before executing any command; it explains the purpose, inputs, outputs, side effects and verification behavior of each script.
+
 ## Release identifiers
 
-- CloudFormation stack prefix: `aws-network-foundation-001-`
-- Portfolio tag: `PortfolioId=001`
-- Management tag: `ManagedBy=CloudFormation`
-- Environment tag: `Environment=foundation`
+- CloudFormation stack prefix: aws-network-foundation-001-
+- Portfolio tag: PortfolioId=001
+- Sequence tag: PortfolioSequence=001
+- Release tag: ReleaseId=aws-network-foundation-001
+- Management tag: ManagedBy=CloudFormation
+- Environment tag: Environment=foundation
 
-## Preflight
+## 1. Local preflight
 
-1. Use Ubuntu/Linux with AWS CLI v2 and Python 3.
-2. Authenticate with a short-lived federated identity.
-3. Confirm the intended AWS account and Region.
-4. Run local JSON, Bash, structural, and safety tests.
-5. Create a non-executed CloudFormation change set.
-6. Retrieve its exact ARN and review resource actions, replacements, account, and Region.
-7. Obtain explicit release approval for that exact change set.
-8. Execute only by passing the reviewed ARN to the guarded deployment script.
+Use Ubuntu/Linux with Bash 4+, Git, Python 3, Node.js 24, and AWS CLI v2.
 
-## Deployment
+Run the local checks from the README. They parse the source, inspect template structure, and use mocked AWS CLI responses. They must not be described as live AWS validation.
 
-Use the guarded command in the README. The deployment script verifies the account ID, checks that at least two Availability Zones are available, validates the CloudFormation template with AWS, and creates a non-executed change set. The execution path verifies the supplied change-set ARN against the selected stack, account, and Region before executing that exact change set.
+## 2. Authenticate and identify the account
 
-Do not deploy if the change set includes resources outside the approved network foundation.
+Use IAM Identity Center or another approved short-lived federated identity. Confirm the exact Region and 12-digit AWS account ID.
 
-## Post-deployment verification
+The deployment script calls STS to read the authenticated account and compares it with the expected value entered by the operator. The script does not print or store credentials.
 
-- Confirm CloudFormation stack status is CREATE_COMPLETE or UPDATE_COMPLETE.
-- Confirm four subnets across two distinct Availability Zones.
-- Confirm public route table associations and Internet Gateway route.
-- Confirm private route tables have no general internet default route.
-- Confirm S3 gateway endpoint is associated with both private route tables.
-- Confirm baseline workload security group has no ingress or egress rules.
-- Confirm no compute, NAT Gateway, database, load balancer, Elastic IP, or paid interface endpoint was created.
-- Save redacted command output and screenshots.
+## 3. Create a review-only change set
 
-## Failure handling
+Run scripts/deploy.sh with --plan. This calls AWS to confirm account identity, discover two available standard Availability Zones, validate the template, and create a CloudFormation change set without executing it.
 
-If CloudFormation reports a failed create or update:
-1. Stop additional changes.
-2. Capture the stack events and failure reason.
-3. Identify whether the stack is in a rollback or rollback-failed state.
-4. Do not manually delete resources while CloudFormation is still operating.
-5. Correct the template or account prerequisite in a reviewed change.
-6. Retry only after understanding the failure and confirming the resource inventory.
+Planning may leave a REVIEW_IN_PROGRESS placeholder stack. No VPC or subnet resources are created during this stage.
 
-## Rollback and teardown
+Review the full change-set details:
+- Stack name, account ID and Region.
+- AvailabilityZoneA and AvailabilityZoneB parameters.
+- All 17 logical resource IDs and resource types.
+- Whether each action is Add.
+- Release ownership tags.
+- No compute, NAT, database, load balancer, Elastic IP, or paid interface endpoint.
+- No unexpected deletion or replacement action.
 
-For a temporary validation environment, use the guarded deletion script after explicit approval. Wait for stack deletion, then verify the stack is absent and inspect residual resources.
+Obtain explicit approval for the exact ARN.
 
-For an enduring production foundation, do not run teardown as routine cleanup. Use the organization's change-management, dependency, backup, and outage approval process. Never remove a VPC that contains active production dependencies.
+## 4. Execute the approved change set
 
-## Operational ownership
+Run scripts/deploy.sh with --execute, the expected account, the exact change-set ARN, matching confirmation ARN, and --acknowledge-potential-charges.
 
-This repository provides infrastructure code and release controls. It does not replace an organization's on-call process, incident response plan, change approval, or service-level objectives.
+The script queries AWS again, rejects any non-CREATE change set, validates the exact resource list and tags, asks the operator to type the full ARN, and then executes that change set. It waits for CloudFormation to report CREATE_COMPLETE.
+
+Do not execute a different ARN from the one reviewed.
+
+## 5. Verify the deployed network
+
+Run scripts/verify-deployment.sh with the exact stack name, Region and expected account ID.
+
+The verifier uses read-only APIs to confirm:
+- The stack and all 17 resources reached CREATE_COMPLETE.
+- The four subnets are in the expected VPC and use the planned CIDRs.
+- The two public-routing subnets and two private subnets occupy two distinct AZs.
+- Public subnets use the public route table.
+- Each private subnet uses its dedicated route table.
+- Only the public route table has a general internet default route.
+- The IGW is attached to the VPC.
+- The S3 Gateway Endpoint is available and associated with both private route tables.
+- The workload security group has no ingress and no egress rules.
+
+The verifier does not test an application; no application is deployed by this release.
+
+Save the command output and actual AWS console screenshots. Redact account IDs, resource IDs, IP addresses and other sensitive information before publishing evidence.
+
+## 6. Cancel a plan that will not be executed
+
+If the plan is abandoned, run scripts/cancel-change-set.sh first without --execute. Review the target stack and exact ARN.
+
+With explicit approval, run it with --execute and the same full ARN in --confirm-change-set-arn. The script only removes an unexecuted CREATE change set and an empty REVIEW_IN_PROGRESS placeholder stack with the release ownership tags. It refuses a stack with resource records.
+
+## 7. Temporary teardown
+
+For a temporary environment, use scripts/destroy.sh after explicit deletion approval. The script verifies the account, all three ownership tags, exact stack name and interactive confirmation.
+
+It then requests CloudFormation deletion, waits for completion, and invokes scripts/audit-cleanup.sh. The audit checks CloudFormation resource history, explicit network/compute/storage inventories, and release-tagged resources.
+
+Investigate every remaining resource. Never delete a resource based only on a similar name or tag if its ownership is uncertain.
+
+For an enduring network that supports active applications, do not use this temporary teardown procedure. Follow the organization's change-management, dependency, backup and outage-approval process.
+
+## 8. Failure handling
+
+If a CloudFormation operation fails:
+
+1. Stop new deployment and deletion attempts.
+2. Inspect CloudFormation stack events and the failing logical resource.
+3. Determine whether CloudFormation is still creating, rolling back, or has reached a failed terminal state.
+4. Do not manually remove dependencies while CloudFormation is still operating.
+5. Record the actual error and investigate permissions, CIDR conflicts, AZ selection, service quotas, or resource-specific validation.
+6. Correct the source in a reviewed change and create a new change set.
+7. Never repeatedly redeploy without understanding the previous failure.
+
+## 9. Release ownership
+
+This repository provides infrastructure code, checks and operating procedures. It does not replace an organization's change approval, incident response, on-call coverage, service-level objectives or production support process.
