@@ -23,7 +23,7 @@
 - Five Node.js structural tests and the earlier structural validator were recorded as passing.
 - These results apply to the earlier main-branch revision. They are not proof that the new main-branch implementation passes.
 
-## Review-branch verification status
+## Current main-branch verification status
 
 | Verification | Status | Evidence |
 |---|---|---|
@@ -57,4 +57,4 @@ A new workflow run on the current main-branch implementation is required. If it 
 
 ## Release decision
 
-**HOLD.** Merge and production release remain blocked until the main-branch tests pass, hosted CI is verified, AWS CloudFormation service validation succeeds, a separately approved deployment is verified, teardown/residual inspection is complete where the environment is temporary, and independent QA signs off.
+**HOLD.** Production release remains blocked until the main-branch tests pass, hosted CI is verified, AWS CloudFormation service validation succeeds, a separately approved deployment is verified, teardown/residual inspection is complete where the environment is temporary, and independent QA signs off.
