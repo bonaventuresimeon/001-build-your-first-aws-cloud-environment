@@ -31,7 +31,7 @@
 - [ ] Deployment succeeds only after explicit cost approval.
 - [ ] VPC, subnet, route, endpoint, and security-group state matches the design.
 - [ ] If enabled, EC2 is managed through Systems Manager with no inbound SSH.
-- [ ] Cleanup succeeds and no unintended billable resources remain.
+- [ ] Cleanup succeeds and no unintended bilAWS environmentle resources remain.
 
 ## Community and sponsorship
 - [ ] GitHub Discussions feature is enabled and categories are configured.
