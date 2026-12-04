@@ -261,7 +261,7 @@ GitHub Sponsors funding is conditional on the account's actual eligibility and a
 ## Release status
 
 - [x] Multi-AZ network architecture authored.
-- [x] Infrastructure template and deployment controls updated on a review branch.
+- [x] Infrastructure template and deployment controls updated on the main branch.
 - [x] Local architecture and safety tests authored.
 - [ ] Local test suite re-executed against this exact revision.
 - [ ] GitHub-hosted CI passes.
