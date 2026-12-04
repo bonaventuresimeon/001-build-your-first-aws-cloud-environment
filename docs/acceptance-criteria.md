@@ -4,6 +4,7 @@
 - [ ] Ubuntu/Linux environment and required tool versions recorded.
 - [ ] CloudFormation JSON parses.
 - [ ] Bash deployment and teardown scripts pass `bash -n`.
+- [ ] Mock-AWS safety tests pass for dry-run, cost acknowledgement, teardown confirmation, and IAM capability.
 - [ ] Dry-run deployment completes without creating resources.
 - [ ] Deployment refuses execution without explicit cost acknowledgement.
 - [ ] Teardown refuses execution without exact stack-name confirmation.
