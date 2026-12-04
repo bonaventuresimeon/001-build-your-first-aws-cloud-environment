@@ -1,0 +1,13 @@
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+.aws/
+*.tfstate
+*.tfstate.*
+.terraform/
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
