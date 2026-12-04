@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# PURPOSE: perform read-only acceptance checks against the deployed AWS network.
+# WHY: a successful CloudFormation operation must be followed by verification
+# that actual AWS subnets, routes, endpoint attachments and security rules match design.
+# INPUTS: stack name, Region and expected AWS account ID.
+# SIDE EFFECTS: read-only AWS API calls; no resource changes or deletion.
+# OUTPUT: PASS only when provider responses satisfy the 17-resource architecture.
+# Resource IDs and Availability Zone names may appear in output; redact evidence.
 set -Eeuo pipefail
 
 usage() {
@@ -37,12 +44,16 @@ command -v python3 >/dev/null 2>&1 || { echo "ERROR: Python 3 is required." >&2;
 ACTUAL_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text --region "$REGION")"
 [[ "$ACTUAL_ACCOUNT_ID" == "$EXPECTED_ACCOUNT_ID" ]] || { echo "ERROR: authenticated AWS account does not match the expected account." >&2; exit 3; }
 
+# Store service responses temporarily instead of printing full JSON. The EXIT trap
+# removes these files when validation finishes or fails.
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$REGION" --output json > "$TMP_DIR/stack.json"
 aws cloudformation list-stack-resources --stack-name "$STACK_NAME" --region "$REGION" --output json > "$TMP_DIR/resources.json"
 
+# Convert CloudFormation's logical-resource inventory to physical AWS IDs.
+# Later commands use these IDs to inspect the actual VPC resources.
 python3 - "$TMP_DIR/stack.json" "$TMP_DIR/resources.json" > "$TMP_DIR/ids.json" <<'PY'
 import json, sys
 stack_data = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -107,6 +118,8 @@ IGW_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["Inter
 ENDPOINT_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["PrivateS3Endpoint"])' "$TMP_DIR/ids.json")"
 SG_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["WorkloadSecurityGroup"])' "$TMP_DIR/ids.json")"
 
+# Query actual deployed AWS objects. These are read-only Describe APIs;
+# they inspect the resources and do not create or modify them.
 aws ec2 describe-vpcs --vpc-ids "$VPC_ID" --region "$REGION" --output json > "$TMP_DIR/vpc.json"
 aws ec2 describe-subnets --subnet-ids "$PUB_A" "$PUB_B" "$PRIV_A" "$PRIV_B" --region "$REGION" --output json > "$TMP_DIR/subnets.json"
 aws ec2 describe-route-tables --route-table-ids "$PUB_RT" "$PRIV_RT_A" "$PRIV_RT_B" --region "$REGION" --output json > "$TMP_DIR/routes.json"
@@ -114,6 +127,8 @@ aws ec2 describe-internet-gateways --internet-gateway-ids "$IGW_ID" --region "$R
 aws ec2 describe-vpc-endpoints --vpc-endpoint-ids "$ENDPOINT_ID" --region "$REGION" --output json > "$TMP_DIR/endpoints.json"
 aws ec2 describe-security-groups --group-ids "$SG_ID" --region "$REGION" --output json > "$TMP_DIR/security-groups.json"
 
+# Compare observed AWS state with the approved network design, including
+# CIDRs, AZ placement, routing, endpoint associations, and security-group rules.
 python3 - "$TMP_DIR" <<'PY'
 import json, os, sys
 root = sys.argv[1]
