@@ -76,7 +76,7 @@ Use placeholders in documentation. Never insert a real user's account ID, token,
 
 ## 6. Infrastructure lifecycle
 
-Every cloud project should document the full lifecycle:
+Every cloud repository should document the full lifecycle:
 1. Prerequisites and tool installation.
 2. Authentication and least-privilege permissions.
 3. Architecture and network design.
@@ -92,7 +92,7 @@ Do not describe a local syntax check as proof that a cloud deployment works. Sep
 
 ## 7. Containers, Kubernetes, and CI/CD
 
-Use Linux-native Docker/Podman, kubectl, Helm, Ansible, Terraform/OpenTofu, and provider CLIs as appropriate. GitHub Actions workflows should use Ubuntu runners unless the project explicitly tests a different operating system.
+Use Linux-native Docker/Podman, kubectl, Helm, Ansible, Terraform/OpenTofu, and provider CLIs as appropriate. GitHub Actions workflows should use Ubuntu runners unless the deployment explicitly tests a different operating system.
 
 ## 8. Evidence and quality assurance
 
