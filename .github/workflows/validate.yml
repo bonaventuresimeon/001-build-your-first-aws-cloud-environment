@@ -25,6 +25,8 @@ jobs:
           python-version: '3.x'
       - name: Validate Linux shell syntax
         run: bash -n scripts/deploy.sh scripts/destroy.sh
+      - name: Test deployment and teardown safety guards with mock AWS CLI
+        run: bash tests/test-safety-guards.sh
       - name: Validate CloudFormation structure
         run: node scripts/validate-template.mjs
       - name: Run automated tests
