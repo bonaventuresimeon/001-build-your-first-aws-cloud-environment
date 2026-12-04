@@ -11,6 +11,7 @@
         "Tags": [
           { "Key": "Name", "Value": "aws-network-foundation-001-vpc" },
           { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "ReleaseId", "Value": "aws-network-foundation-001" },
           { "Key": "ManagedBy", "Value": "CloudFormation" },
           { "Key": "Environment", "Value": "foundation" }
         ]
@@ -22,6 +23,7 @@
         "Tags": [
           { "Key": "Name", "Value": "aws-network-foundation-001-igw" },
           { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "ReleaseId", "Value": "aws-network-foundation-001" },
           { "Key": "ManagedBy", "Value": "CloudFormation" }
         ]
       }
@@ -40,6 +42,7 @@
         "Tags": [
           { "Key": "Name", "Value": "aws-network-foundation-001-public-rt" },
           { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "ReleaseId", "Value": "aws-network-foundation-001" },
           { "Key": "ManagedBy", "Value": "CloudFormation" }
         ]
       }
@@ -63,6 +66,7 @@
         "Tags": [
           { "Key": "Name", "Value": "aws-network-foundation-001-public-a" },
           { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "ReleaseId", "Value": "aws-network-foundation-001" },
           { "Key": "Tier", "Value": "public" }
         ]
       }
@@ -77,6 +81,7 @@
         "Tags": [
           { "Key": "Name", "Value": "aws-network-foundation-001-public-b" },
           { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "ReleaseId", "Value": "aws-network-foundation-001" },
           { "Key": "Tier", "Value": "public" }
         ]
       }
@@ -105,6 +110,7 @@
         "Tags": [
           { "Key": "Name", "Value": "aws-network-foundation-001-private-a" },
           { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "ReleaseId", "Value": "aws-network-foundation-001" },
           { "Key": "Tier", "Value": "private" }
         ]
       }
@@ -119,6 +125,7 @@
         "Tags": [
           { "Key": "Name", "Value": "aws-network-foundation-001-private-b" },
           { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "ReleaseId", "Value": "aws-network-foundation-001" },
           { "Key": "Tier", "Value": "private" }
         ]
       }
@@ -170,6 +177,7 @@
         "Tags": [
           { "Key": "Name", "Value": "aws-network-foundation-001-s3-gateway" },
           { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "ReleaseId", "Value": "aws-network-foundation-001" },
           { "Key": "ManagedBy", "Value": "CloudFormation" }
         ]
       }
@@ -184,6 +192,7 @@
         "Tags": [
           { "Key": "Name", "Value": "aws-network-foundation-001-workload-default-deny" },
           { "Key": "PortfolioId", "Value": "001" },
+          { "Key": "ReleaseId", "Value": "aws-network-foundation-001" },
           { "Key": "SecurityBoundary", "Value": "default-deny" }
         ]
       }
