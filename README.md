@@ -20,7 +20,7 @@ The CloudFormation stack provisions:
 
 The stack deliberately does **not** provision compute, databases, load balancers, NAT Gateways, Elastic IP addresses, or paid interface endpoints. Subnets do not auto-assign public IPv4 addresses. The private application tiers have no general internet egress. These are deliberate security and cost boundaries, not missing deployment steps.
 
-<AsyncImage query="AWS VPC multi availability zone architecture diagram public subnets private isolated subnets internet gateway S3 gateway endpoint" aspectRatio="16:9" width="100%" />
+![Multi-AZ AWS network architecture](docs/architecture.svg)
 
 ### Production boundary
 
