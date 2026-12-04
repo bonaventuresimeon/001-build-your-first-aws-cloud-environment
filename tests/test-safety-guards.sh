@@ -12,7 +12,7 @@ cat > "$TMP_DIR/bin/aws" <<'MOCK_AWS'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 printf '%s\n' "$*" >> "$AWS_CALL_LOG"
-if [[ "$1 $2 $3" == "sts get-caller-identity" ]]; then
+if [[ "$1 $2" == "sts get-caller-identity" ]]; then
   printf '%s\n' "arn:aws:iam::123456789012:role/project-test"
 fi
 MOCK_AWS
