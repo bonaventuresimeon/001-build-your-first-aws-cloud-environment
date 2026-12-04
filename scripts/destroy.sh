@@ -4,7 +4,7 @@ set -Eeuo pipefail
 usage() {
   cat <<'USAGE'
 Usage:
-  bash scripts/destroy.sh --stack-name project-001-demo --region us-east-1 [--execute] [--confirm-stack-name project-001-demo]
+  bash scripts/destroy.sh --stack-name portfolio-001-network --region us-east-1 [--execute] [--confirm-stack-name portfolio-001-network]
 
 Without --execute, this script only displays the deletion target.
 A real deletion requires --execute AND an exact --confirm-stack-name match.
@@ -27,7 +27,7 @@ while (($#)); do
   esac
 done
 
-[[ "$STACK_NAME" =~ ^project-001-[a-z0-9-]{1,96}$ ]] || { echo "ERROR: valid --stack-name beginning project-001- is required." >&2; exit 2; }
+[[ "$STACK_NAME" =~ ^portfolio-001-[a-z0-9-]{1,96}$ ]] || { echo "ERROR: valid --stack-name beginning portfolio-001- is required." >&2; exit 2; }
 [[ -n "$REGION" ]] || { echo "ERROR: pass --region or set AWS_REGION." >&2; exit 2; }
 command -v aws >/dev/null 2>&1 || { echo "ERROR: AWS CLI v2 is required." >&2; exit 1; }
 
