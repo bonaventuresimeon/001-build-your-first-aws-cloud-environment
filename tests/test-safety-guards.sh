@@ -14,7 +14,7 @@ set -Eeuo pipefail
 printf '%s\n' "$*" >> "$AWS_CALL_LOG"
 if [[ "$1 $2" == "sts get-caller-identity" ]]; then
   printf '{"Account":"%s","Arn":"arn:aws:iam::%s:role/test"}\n' "${MOCK_ACCOUNT_ID:-123456789012}" "${MOCK_ACCOUNT_ID:-123456789012}"
-elif [[ "$1 $2 $3" == "ec2 describe-availability-zones" ]]; then
+elif [[ "$1 $2" == "ec2 describe-availability-zones" ]]; then
   printf '%s\n' "2"
 elif [[ "$1 $2" == "cloudformation describe-change-set" ]]; then
   printf '{"StackName":"aws-network-foundation-001-test","StackId":"arn:aws:cloudformation:us-east-1:123456789012:stack/aws-network-foundation-001-test/stack-id","ChangeSetId":"arn:aws:cloudformation:us-east-1:123456789012:changeSet/reviewed/changeset-id","Status":"CREATE_COMPLETE","ExecutionStatus":"AVAILABLE","ChangeSetType":"CREATE"}\n'
