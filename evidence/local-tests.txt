@@ -1,0 +1,17 @@
+Project: 001 — Build Your First AWS Cloud Environment
+Execution date: 2026-12-04
+Host: Phamous (Windows)
+Command: node --test tests/validate-template.test.mjs
+
+✔ template envelope and required network resources exist
+✔ private subnet has no general internet route
+✔ EC2 is opt-in, SSM-managed, and has no inbound rules
+✔ private subnet has an S3 gateway endpoint route-table association
+✔ subnet CIDRs are contained within the fixed VPC range
+
+ℹ tests 5
+ℹ pass 5
+ℹ fail 0
+ℹ skipped 0
+
+Result: EXIT CODE 0

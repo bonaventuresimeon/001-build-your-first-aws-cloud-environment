@@ -1,0 +1,9 @@
+Project: 001 — Build Your First AWS Cloud Environment
+Execution date: 2026-12-04
+Host: Phamous (Windows)
+Command: node scripts/validate-template.mjs
+
+PASS: JSON parsed; 15 resources; no ingress; EC2 disabled by default; IMDSv2 required.
+NOTE: project-specific structural check only; not AWS CloudFormation service-side validation.
+
+Result: EXIT CODE 0

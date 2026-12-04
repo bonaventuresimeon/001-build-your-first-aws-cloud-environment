@@ -20,11 +20,16 @@
 - No inbound security-group rules; Systems Manager role and IMDSv2 included.
 - Deployment and destruction scripts require explicit confirmation flags.
 
+## Local evidence captured
+- evidence/local-static-validation.txt
+- evidence/local-tests.txt
+- evidence/powershell-guards.txt
+
 ## CI status
 - GitHub Actions workflow is enabled and triggered on the main-branch push.
 - The hosted job ended in failure before any job step ran; GitHub reported runner_id 0 and an empty steps array.
 - A retry of the failed job produced the same pre-step failure.
-- Therefore, hosted CI is NOT PASSING. The local test results below were executed on Phamous, not by GitHub-hosted CI.
+- Therefore, hosted CI is NOT PASSING. The local test results were executed on Phamous, not by GitHub-hosted CI.
 
 ## Not yet verified
 - AWS CloudFormation service-side validation.

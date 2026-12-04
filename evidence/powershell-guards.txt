@@ -1,0 +1,21 @@
+Project: 001 — Build Your First AWS Cloud Environment
+Execution date: 2026-12-04
+Host: Phamous (Windows)
+
+PowerShell parser:
+PASS destroy.ps1
+PASS deploy.ps1
+PASS check-prerequisites.ps1
+PS_PARSE_FAILURES=0
+
+Deployment dry-run:
+DRY RUN ONLY. No AWS resources will be created.
+Stack: capstone-001-lab | Region: us-east-1 | EC2: False
+A real deployment requires -Execute -AcknowledgePotentialCharges.
+DRY_RUN_EXIT=0
+
+Deletion guard without confirmation:
+No action taken. Re-run with -ConfirmStackDeletion to delete stack capstone-001-lab in us-east-1.
+DESTROY_GUARD_EXIT=0
+
+No AWS deployment was executed.
