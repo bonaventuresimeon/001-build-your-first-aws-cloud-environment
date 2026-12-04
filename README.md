@@ -35,7 +35,7 @@ This is a single-Availability-Zone network foundation, not a production high-ava
 - Ubuntu 22.04/24.04 or another supported Linux distribution.
 - Bash 4+, Python 3.10+, Git, and AWS CLI v2.
 - An AWS account and an authenticated role/user with narrowly scoped CloudFormation, EC2, and (only for the optional instance) IAM permissions.
-- An AWS Region selected for the lab.
+- An AWS Region selected for the deployment.
 
 ### Install tools on Ubuntu
 
@@ -188,7 +188,7 @@ Use GitHub Discussions for beginner questions, architecture reviews, troubleshoo
 
 ## Sponsorship
 
-Sponsorship can support maintenance, lab documentation, testing, and future learning deployments. GitHub Sponsors availability depends on account and repository eligibility. Do not assume sponsorship is active until the repository's Sponsors feature and profile are verified.
+Sponsorship can support maintenance, operational documentation, testing, and future learning deployments. GitHub Sponsors availability depends on account and repository eligibility. Do not assume sponsorship is active until the repository's Sponsors feature and profile are verified.
 
 ## Delivery status
 
