@@ -1,0 +1,29 @@
+title: "[Question] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask a focused question about building, understanding, validating, or cleaning up this AWS environment.
+        Redact account identifiers, credentials, and private details.
+  - type: textarea
+    id: question
+    attributes:
+      label: What is your question?
+      description: Include the AWS service, Region where relevant, and the project step.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried?
+      description: List the commands or checks already performed.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Relevant output or evidence
+      description: Paste redacted errors, logs, or screenshots. Never include secrets.
+      render: text
+    validations:
+      required: false
