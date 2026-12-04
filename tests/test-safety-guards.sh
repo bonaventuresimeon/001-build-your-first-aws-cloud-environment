@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 export AWS_CALL_LOG="$TMP_DIR/aws-calls.log"
@@ -12,66 +12,186 @@ cat > "$TMP_DIR/bin/aws" <<'MOCK_AWS'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 printf '%s\n' "$*" >> "$AWS_CALL_LOG"
-if [[ "$1 $2" == "sts get-caller-identity" ]]; then
-  printf '%s\n' "123456789012"
-elif [[ "$1 $2" == "cloudformation describe-stacks" ]]; then
-  printf '%s\n' '[{"Key":"PortfolioSequence","Value":"001"}]'
-fi
+
+case "$1 $2" in
+  "sts get-caller-identity")
+    printf '{"Account":"%s"}\n' "${MOCK_AWS_ACCOUNT:-123456789012}"
+    ;;
+  "ec2 describe-availability-zones")
+    cat <<'JSON'
+{"AvailabilityZones":[
+  {"ZoneName":"us-east-1b","ZoneType":"availability-zone","State":"available"},
+  {"ZoneName":"us-east-1a","ZoneType":"availability-zone","State":"available"},
+  {"ZoneName":"us-east-1c","ZoneType":"availability-zone","State":"unavailable"},
+  {"ZoneName":"us-east-1-wl1-bos-wlz-1","ZoneType":"wavelength-zone","State":"available"}
+]}
+JSON
+    ;;
+  "cloudformation validate-template")
+    printf '{"Parameters":[]}\n'
+    ;;
+  "cloudformation deploy")
+    printf 'mocked change set creation (not executed)\n'
+    ;;
+  "cloudformation list-change-sets")
+    cat <<'JSON'
+{"Summaries":[
+  {
+    "ChangeSetId":"arn:aws:cloudformation:us-east-1:123456789012:changeSet/network-plan/abc123",
+    "Status":"CREATE_COMPLETE",
+    "ExecutionStatus":"AVAILABLE",
+    "CreationTime":"2026-12-04T00:00:00Z"
+  }
+]}
+JSON
+    ;;
+  "cloudformation describe-change-set")
+    python3 - <<'PY'
+import json, os
+types = {
+  "VPC":"AWS::EC2::VPC",
+  "PublicSubnetAzA":"AWS::EC2::Subnet",
+  "PublicSubnetAzB":"AWS::EC2::Subnet",
+  "PrivateSubnetAzA":"AWS::EC2::Subnet",
+  "PrivateSubnetAzB":"AWS::EC2::Subnet",
+  "InternetGateway":"AWS::EC2::InternetGateway",
+  "AttachInternetGateway":"AWS::EC2::VPCGatewayAttachment",
+  "PublicRouteTable":"AWS::EC2::RouteTable",
+  "PublicDefaultRoute":"AWS::EC2::Route",
+  "PublicSubnetAzAAssociation":"AWS::EC2::SubnetRouteTableAssociation",
+  "PublicSubnetAzBAssociation":"AWS::EC2::SubnetRouteTableAssociation",
+  "PrivateRouteTableAzA":"AWS::EC2::RouteTable",
+  "PrivateRouteTableAzB":"AWS::EC2::RouteTable",
+  "PrivateSubnetAzAAssociation":"AWS::EC2::SubnetRouteTableAssociation",
+  "PrivateSubnetAzBAssociation":"AWS::EC2::SubnetRouteTableAssociation",
+  "PrivateS3Endpoint":"AWS::EC2::VPCEndpoint",
+  "WorkloadSecurityGroup":"AWS::EC2::SecurityGroup"
+}
+changes = [
+  {"Type":"Resource","ResourceChange":{
+    "LogicalResourceId":name,"ResourceType":kind,"Action":"Add","Replacement":"False"
+  }} for name,kind in types.items()
+]
+tags = [
+  {"Key":"PortfolioId","Value":"001"},
+  {"Key":"PortfolioSequence","Value":"001"},
+  {"Key":"ReleaseId","Value":"aws-network-foundation-001"}
+]
+if os.environ.get("MOCK_INVALID_CHANGE_SET_TAGS") == "true":
+  tags = [x for x in tags if x["Key"] != "ReleaseId"]
+print(json.dumps({
+  "ChangeSetId":"arn:aws:cloudformation:us-east-1:123456789012:changeSet/network-plan/abc123",
+  "StackId":"arn:aws:cloudformation:us-east-1:123456789012:stack/aws-network-foundation-001-test/def456",
+  "StackName":"aws-network-foundation-001-test",
+  "Status":"CREATE_COMPLETE",
+  "ExecutionStatus":"AVAILABLE",
+  "ChangeSetType":"CREATE",
+  "Tags":tags,
+  "Parameters":[
+    {"ParameterKey":"AvailabilityZoneA","ParameterValue":"us-east-1a"},
+    {"ParameterKey":"AvailabilityZoneB","ParameterValue":"us-east-1b"}
+  ],
+  "Changes":changes
+}))
+PY
+    ;;
+  "cloudformation execute-change-set")
+    printf 'mocked change set execution\n'
+    ;;
+  "cloudformation wait")
+    printf 'mocked stack waiter success\n'
+    ;;
+  "cloudformation describe-stacks")
+    printf '%s\n' "CREATE_COMPLETE"
+    ;;
+  *)
+    echo "Unexpected AWS mock call: $*" >&2
+    exit 90
+    ;;
+esac
 MOCK_AWS
 chmod +x "$TMP_DIR/bin/aws"
 export PATH="$TMP_DIR/bin:$PATH"
 
-# A local preflight must not call AWS.
-bash "$ROOT_DIR/scripts/deploy.sh" --stack-name portfolio-001-test --region us-east-1 >/dev/null
-[[ ! -s "$AWS_CALL_LOG" ]] || { echo "FAIL: local preflight called AWS." >&2; exit 1; }
+STACK="aws-network-foundation-001-test"
+REGION="us-east-1"
+ACCOUNT="123456789012"
+ARN="arn:aws:cloudformation:us-east-1:123456789012:changeSet/network-plan/abc123"
 
-# Execution is blocked before any API call unless cost acknowledgement is explicit.
-if bash "$ROOT_DIR/scripts/deploy.sh" --stack-name portfolio-001-test --region us-east-1 --expected-account-id 123456789012 --execute >/dev/null 2>&1; then
-  echo "FAIL: deployment proceeded without cost acknowledgement." >&2
-  exit 1
-fi
-[[ ! -s "$AWS_CALL_LOG" ]] || { echo "FAIL: unacknowledged deployment called AWS." >&2; exit 1; }
+# Local validation must not call the AWS CLI.
+bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region "$REGION" >/dev/null
+[[ ! -s "$AWS_CALL_LOG" ]] || { echo "FAIL: local validation called AWS." >&2; exit 1; }
 
-# Execution is blocked before any API call unless the expected account is supplied.
-if bash "$ROOT_DIR/scripts/deploy.sh" --stack-name portfolio-001-test --region us-east-1 --execute --acknowledge-potential-charges >/dev/null 2>&1; then
-  echo "FAIL: deployment proceeded without expected account ID." >&2
+# Planning without an expected account must fail before making AWS calls.
+if bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region "$REGION" --plan >/dev/null 2>&1; then
+  echo "FAIL: plan proceeded without an expected account ID." >&2
   exit 1
 fi
 [[ ! -s "$AWS_CALL_LOG" ]] || { echo "FAIL: missing account ID triggered AWS calls." >&2; exit 1; }
 
-# Account mismatch may call STS for identity, but must never call CloudFormation.
-if bash "$ROOT_DIR/scripts/deploy.sh" --stack-name portfolio-001-test --region us-east-1 --expected-account-id 999999999999 --execute --acknowledge-potential-charges >/dev/null 2>&1; then
-  echo "FAIL: deployment accepted a mismatched account." >&2
+# Account mismatch may call STS but must stop before Availability Zone or CloudFormation APIs.
+export MOCK_AWS_ACCOUNT="999999999999"
+if bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region "$REGION" --plan --expected-account-id "$ACCOUNT" >/dev/null 2>&1; then
+  echo "FAIL: plan accepted a mismatched AWS account." >&2
   exit 1
 fi
-! grep -q "cloudformation" "$AWS_CALL_LOG" || { echo "FAIL: account mismatch reached CloudFormation." >&2; exit 1; }
+! grep -q "cloudformation\|ec2 describe-availability-zones" "$AWS_CALL_LOG" || {
+  echo "FAIL: account mismatch reached a provisioning API." >&2; exit 1;
+}
+export MOCK_AWS_ACCOUNT="$ACCOUNT"
 
-# Correct account and explicit acknowledgement allow provider validation and deployment.
+# Planning must create a non-executed change set and select two available standard AZs.
 : > "$AWS_CALL_LOG"
-bash "$ROOT_DIR/scripts/deploy.sh" --stack-name portfolio-001-test --region us-east-1 --expected-account-id 123456789012 --execute --acknowledge-potential-charges >/dev/null
-grep -q -- "cloudformation validate-template" "$AWS_CALL_LOG"
-grep -q -- "cloudformation deploy" "$AWS_CALL_LOG"
-! grep -q -- "cloudformation delete-stack" "$AWS_CALL_LOG"
+bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region "$REGION" --plan --expected-account-id "$ACCOUNT" >/dev/null
+grep -q "ec2 describe-availability-zones" "$AWS_CALL_LOG"
+grep -q "cloudformation validate-template" "$AWS_CALL_LOG"
+grep -q -- "--no-execute-changeset" "$AWS_CALL_LOG"
+grep -q "cloudformation list-change-sets" "$AWS_CALL_LOG"
+grep -q "cloudformation describe-change-set" "$AWS_CALL_LOG"
+! grep -q "cloudformation execute-change-set" "$AWS_CALL_LOG" || {
+  echo "FAIL: planning executed a change set." >&2; exit 1;
+}
 
-# Teardown preflight and wrong stack confirmation must not call AWS.
+# Execution is blocked unless cost acknowledgement and exact ARN confirmation are supplied.
 : > "$AWS_CALL_LOG"
-bash "$ROOT_DIR/scripts/destroy.sh" --stack-name portfolio-001-test --region us-east-1 >/dev/null
-if bash "$ROOT_DIR/scripts/destroy.sh" --stack-name portfolio-001-test --region us-east-1 --execute --confirm-stack-name portfolio-001-wrong --expected-account-id 123456789012 >/dev/null 2>&1; then
-  echo "FAIL: teardown accepted a mismatched stack name." >&2
+if bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region "$REGION" \
+  --execute --expected-account-id "$ACCOUNT" --change-set-arn "$ARN" \
+  --confirm-change-set-arn "$ARN" >/dev/null 2>&1; then
+  echo "FAIL: execution proceeded without cost acknowledgement." >&2
   exit 1
 fi
-[[ ! -s "$AWS_CALL_LOG" ]] || { echo "FAIL: teardown preflight or mismatched name called AWS." >&2; exit 1; }
+[[ ! -s "$AWS_CALL_LOG" ]] || { echo "FAIL: missing charge acknowledgement called AWS." >&2; exit 1; }
 
-# Even with CLI arguments and account match, interactive mismatch must prevent deletion.
-if printf '%s\n' "wrong-stack-name" | bash "$ROOT_DIR/scripts/destroy.sh" \
-  --stack-name portfolio-001-test \
-  --region us-east-1 \
-  --expected-account-id 123456789012 \
-  --execute \
-  --confirm-stack-name portfolio-001-test >/dev/null 2>&1; then
-  echo "FAIL: teardown accepted a mismatched interactive confirmation." >&2
+if bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region "$REGION" \
+  --execute --expected-account-id "$ACCOUNT" --change-set-arn "$ARN" \
+  --confirm-change-set-arn "arn:wrong" --acknowledge-potential-charges >/dev/null 2>&1; then
+  echo "FAIL: execution accepted a mismatched change-set confirmation." >&2
   exit 1
 fi
-! grep -q -- "cloudformation delete-stack" "$AWS_CALL_LOG" || { echo "FAIL: interactive mismatch triggered deletion." >&2; exit 1; }
+[[ ! -s "$AWS_CALL_LOG" ]] || { echo "FAIL: mismatched change-set confirmation called AWS." >&2; exit 1; }
 
-echo "PASS: local-only preflight, cost acknowledgement, account match, deployment gate, and teardown confirmations."
+# An unapproved release ID tag must block execution even when account and ARN match.
+: > "$AWS_CALL_LOG"
+export MOCK_INVALID_CHANGE_SET_TAGS="true"
+if printf '%s\n' "$ARN" | bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region "$REGION" \
+  --execute --expected-account-id "$ACCOUNT" --change-set-arn "$ARN" \
+  --confirm-change-set-arn "$ARN" --acknowledge-potential-charges >/dev/null 2>&1; then
+  echo "FAIL: execution accepted a change set without its release ownership tag." >&2
+  exit 1
+fi
+! grep -q "cloudformation execute-change-set" "$AWS_CALL_LOG" || {
+  echo "FAIL: invalid change set was executed." >&2; exit 1;
+}
+unset MOCK_INVALID_CHANGE_SET_TAGS
+
+# A valid reviewed change set can execute only after the operator types its full ARN.
+: > "$AWS_CALL_LOG"
+printf '%s\n' "$ARN" | bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region "$REGION" \
+  --execute --expected-account-id "$ACCOUNT" --change-set-arn "$ARN" \
+  --confirm-change-set-arn "$ARN" --acknowledge-potential-charges >/dev/null
+grep -q "cloudformation describe-change-set" "$AWS_CALL_LOG"
+grep -q "cloudformation execute-change-set" "$AWS_CALL_LOG"
+grep -q "cloudformation wait stack-create-complete" "$AWS_CALL_LOG"
+grep -q "cloudformation describe-stacks" "$AWS_CALL_LOG"
+
+echo "PASS: local-only preflight, account matching, AZ planning, non-executed change-set review, release-tag checks, cost acknowledgement, and interactive exact-ARN execution."
