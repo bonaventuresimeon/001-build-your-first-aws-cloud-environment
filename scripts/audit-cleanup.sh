@@ -84,10 +84,7 @@ check_empty "EBS volumes" "Volumes[].VolumeId" aws ec2 describe-volumes
 check_empty "network interfaces" "NetworkInterfaces[].NetworkInterfaceId" aws ec2 describe-network-interfaces
 check_empty "Elastic IP addresses" "Addresses[].AllocationId" aws ec2 describe-addresses
 
-TAGGED_RELEASE_RESOURCES="$(aws resourcegroupstaggingapi get-resources \\
-  --tag-filters Key=ReleaseId,Values=aws-network-foundation-001 \\
-  --resources-per-page 100 \\
-  --output json)"
+TAGGED_RELEASE_RESOURCES="$(aws resourcegroupstaggingapi get-resources --tag-filters Key=ReleaseId,Values=aws-network-foundation-001 --resources-per-page 100 --output json)"
 python3 -c '
 import json, sys
 items = json.load(sys.stdin).get("ResourceTagMappingList", [])
