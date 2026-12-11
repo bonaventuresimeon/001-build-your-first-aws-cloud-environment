@@ -1,101 +1,81 @@
 # 001: Build Your First AWS Environment — QA report
 
-**Delivery status:** SOURCE AND EXPLANATION WORK IN PROGRESS — NOT LIVE-VALIDATED  
-**Architecture baseline:** Two Availability Zones, four subnets, no compute, no paid network appliances  
+**Delivery status:** SOURCE IMPLEMENTATION IN PROGRESS — NOT LIVE-VALIDATED  
+**Project scope:** first AWS account readiness, secure two-AZ network, optional EC2 demonstration workload, verification, and cleanup  
 **Execution baseline:** Ubuntu/Linux, Bash, Python 3, Node.js 24, AWS CLI v2
 
-## Project identity and scope
+## Repository and revision status
 
-The GitHub repository is named `001-build-your-first-aws-cloud-environment`. Its project title is **001: Build Your First AWS Environment**. The current deployable implementation is the secure network foundation for that first environment; it does not provision an application or compute workload.
+- Default branch: `main`, last verified at `c66f60383a8ec1833c40169bb8c1034bec8e228a`.
+- Active development branch: `work/001-first-aws-environment-20261211`.
+- All current AWS source changes described below are on the work branch only. They have not been merged into `main`.
+- GitHub Actions is currently blocked by the unpaid-billing restriction reported by the repository owner. No additional Actions run has been deliberately triggered, and no pull request has been opened.
 
-The beginner sequence and official AWS learning references are documented in [First AWS Environment Guide](first-aws-environment-guide.md).
+## Current implementation on the work branch
 
-## Current implementation
+### Default network foundation
 
-- CloudFormation defines one VPC and four subnets across two explicit, distinct Availability Zone parameters.
-- Public-routing subnets share the public route table and Internet Gateway default route. Automatic public IPv4 assignment is disabled.
-- Private subnets use separate route tables with no general internet default route.
-- The S3 Gateway Endpoint is associated with both private route tables.
-- The workload security group has empty ingress and egress rule arrays.
-- The template excludes EC2, NAT Gateway, RDS, load balancers, Elastic IP addresses and paid interface endpoints.
-- CloudFormation Metadata now provides a purpose and reason for each of the 17 logical resource IDs.
-- Deployment uses separate local, plan and execute modes. Execute mode checks account, Region, release tags, exact resource types/actions, change-set ARN, charge acknowledgement and interactive confirmation.
-- A plan-cancellation script removes only a verified unexecuted CREATE change set and its empty REVIEW_IN_PROGRESS placeholder.
-- A read-only live verifier checks actual network resources after deployment.
-- Guarded teardown is followed by a read-only residual-resource audit.
-- Obsolete Windows PowerShell helper scripts have been removed from the active release.
-- Stale Windows setup and operations instructions have been replaced with Linux-first instructions.
+- CloudFormation defines one VPC with CIDR `10.20.0.0/16`.
+- Four subnets span two distinct Availability Zones: two public-routing subnets and two private subnets.
+- Public-routing subnets use an Internet Gateway default route; automatic public IPv4 assignment remains disabled.
+- Private subnets have separate route tables and no general internet default route.
+- An S3 Gateway VPC Endpoint is associated with both private route tables.
+- The baseline workload security group has no ingress and no egress rules.
+- NAT Gateways, databases, load balancers, Elastic IP allocations, and paid interface endpoints remain excluded.
 
-## Beginner-facing explanations
+### Optional first workload
 
-- Added the portfolio-wide Code Explanation Standard, applying to all 300 numbered learning repositories and all 30 application repositories.
-- Added this release's Implementation Guide with file-by-file explanations, command purpose, inputs, outputs, side effects, execution order, safety behavior and verification instructions.
-- Added inline explanations to the Bash deployment, cancellation, verification, teardown and cleanup scripts.
-- Added purpose and limitations comments to the Node.js structural validator and automated tests.
-- Added workflow-level explanations to GitHub Actions.
-- Added valid CloudFormation Metadata to explain all 17 resources without inserting invalid comments into JSON.
-- Added beginner explanation acceptance criteria and linked the guide from the README.
+- The template has an `EnableWebServer` parameter that defaults to `false`; the default plan stays network-only.
+- When explicitly enabled at planning time with `--with-web-server`, CloudFormation adds exactly four conditional resources: one Amazon Linux 2023 EC2 web server, its dedicated security group, an EC2 IAM role, and an instance profile.
+- The server is placed in public subnet A, uses a public IPv4 address, and serves a basic HTTP learning page on TCP 80.
+- Inbound SSH is not enabled. The server uses the AWS-managed `AmazonSSMManagedInstanceCore` policy and Systems Manager Session Manager, with outbound TCP 443.
+- IMDSv2 is required. The 8 GiB gp3 root volume is encrypted, deleted on termination, and receives release tags for cleanup inventory.
+- The optional server is a learning example, not a production website. It is disabled by default because EC2, EBS, data transfer, and public IPv4 usage can incur charges.
 
-## Current validation status
+### Documentation and safeguards
 
-**GitHub main commit reviewed:** `c66f60383a8ec1833c40169bb8c1034bec8e228a` (community package added to `main`; latest Project 001 AWS source validation previously executed on the unchanged implementation baseline).
+- The beginner guide covers account security, IAM, MFA, cost budgets, VPC concepts, CloudFormation, verification, and cleanup.
+- The implementation, architecture, operations, cost, AWS reference, and acceptance documents have been extended to explain the optional workload and its limits.
+- The deployment script accepts the web-server flag only with `--plan`, requests `CAPABILITY_IAM`, and allows only the exact base resource set or the base plus all four optional resources.
+- The live verifier has conditional checks for EC2 state, HTTP page reachability, SSM Online status, security-group rules, IMDSv2, and encrypted EBS storage when the optional server exists.
 
-Checks executed against the current source on the Phamous Windows workstation:
+## Validation status
 
-- Bash syntax parsing with `bash -n`: PASS for the deployment, cancellation, verification, teardown, cleanup-audit, community-admin, and mock-test shell files.
-- CloudFormation structural validator: PASS for the two-AZ topology, distinct AZ parameters, subnet CIDRs, routing, S3 Gateway Endpoint, deny-all security group, release tags, and resource scope.
-- Node architecture tests: PASS, 10/10.
-- CloudFormation JSON parsing with Python 3.14.7: PASS.
+**Current work-branch source has not yet completed an end-to-end local test run or hosted CI.** The following results must not be confused with validation of the new optional EC2 implementation:
 
-These are local Windows-workstation results. They are not Linux-runner evidence and do not replace hosted CI.
+- An earlier source baseline on `main` (commit `c527f7983bbd9dc56503fb27f7a4769bebeb6004` was not used; the previously recorded baseline was `c527f7983bbd9dc56503fb27f7a4769bebeb6004` only if verified) had local Bash parsing, structural validator, 10 Node tests, and CloudFormation JSON parsing reported as passing. Those results predate the current optional workload and do not certify this work branch.
+- During the current branch review, the CloudFormation template was parsed as JSON and its 21 resource declarations (17 base + 4 conditional) were inspected. This is not a successful test-run record.
+- The GitHub repository's Actions workflow is designed to run on pushes to `main` and pull requests targeting `main`. It is not currently available because of the billing restriction. No run has been rerun.
 
-Still not passed or not yet independently verified:
+Outstanding checks for this branch:
 
-- Mock AWS deployment and cancellation safety suites. They were attempted in the Windows/Git Bash environment, but Python stdin/heredoc interoperability prevented a reliable completed run. The cancellation test's mock STS response was corrected in commit `300d117f0084acb8ecd828ab3dc716d703781353`; the suite still needs a clean Linux execution.
-- ShellCheck and cfn-lint: not executed on this workstation because those tools are not installed.
-- A successful GitHub-hosted workflow run for the current commit. GitHub Actions is unavailable at present because of the unpaid billing restriction reported by the repository owner; no further Actions run has been triggered.
-- The older Linux evidence files describe an earlier single-AZ implementation and are historical only. They do not certify the current two-AZ template or scripts.
+- [ ] Run Bash syntax checks on the current branch.
+- [ ] Run the current Node structural validator and all architecture tests.
+- [ ] Run both mock AWS safety suites in a clean Linux environment.
+- [ ] Run ShellCheck and cfn-lint.
+- [ ] Obtain a successful hosted CI run after the Actions billing restriction is resolved.
+- [ ] Perform AWS CloudFormation service-side template validation in an approved account and Region.
+- [ ] Only after separate authorization, deploy either the network-only plan or an explicitly cost-approved optional web-server plan.
+- [ ] Capture live subnet, route, endpoint, security-group, SSM, HTTP, instance, and volume evidence appropriate to the selected plan.
+- [ ] Complete an approved teardown and residual-resource/billing review.
+- [ ] Obtain an independent fresh-clone reproduction and QA sign-off.
 
-## Latest repository change
+## GitHub Discussions and sponsorship
 
-Commit `300d117f0084acb8ecd828ab3dc716d703781353` corrects the mock AWS caller-identity response in the change-set cancellation test so it matches the JSON response shape expected by the AWS CLI consumer. The correction is committed on `main`. The full mock suite still requires a clean Linux execution; no pass is claimed from the Windows/Git Bash troubleshooting attempt.
+- GitHub's repository setting `has_discussions` is **true** (verified December 11, 2026).
+- The live category page shows Announcements (restricted/maintainer-only), General, Ideas, Polls, Q&A (answers enabled), and Show and tell.
+- The repository contains category-form files for General, Ideas, Q&A, and Show and tell. No auto-generated welcome post or announcement was published.
+- The repository-level GitHub Sponsorships feature is enabled.
+- `SUPPORT.md` contains the maintainer's Skrill recipient email, `biwunor@gmail.com`. Skrill's official help confirms a personal wallet can receive a Skrill-to-Skrill transfer using the registered email address or phone number.
+- The signed-in Skrill account tabs inspected in Firefox were on account-settings pages; no public, account-specific Skrill HTTPS payment/profile URL was found.
+- GitHub requires custom values in `.github/FUNDING.yml` to be complete HTTP(S) URLs. A `mailto:` value is not a valid custom funding link. The invalid file has been removed on this work branch; it still exists on `main` until a reviewed branch merge.
+- GitHub Sponsors eligibility includes Nigeria, but the personal Sponsors profile, 2FA, payout/bank information, tax form, and GitHub approval have not been verified. The public profile route redirected to GitHub's signup flow; no active profile URL is being advertised.
+- The Sponsor button's direct Skrill link remains pending a verified public HTTPS URL.
 
-## GitHub Actions investigation
+## Execution and safety boundary
 
-Earlier hosted runs, including run ID 47409968488, failed before usable executable step details were returned. Their logs were not available through the integration. This does not establish that the current workflow or current source passes. A successful run tied to the current source commit remains required.
-
-## Not yet verified
-
-- Current-source local Linux syntax and ShellCheck results.
-- Current-source Node architecture tests.
-- Current-source mocked deployment and cancellation safety suites.
-- Current-source cfn-lint results.
-- Successful GitHub-hosted CI for the current commit once the Actions billing restriction is resolved.
-- AWS CloudFormation service-side validation in the selected account and Region.
-- Actual AWS deployment and route/subnet/endpoint/security-group verification.
-- Actual stack deletion and regional residual-resource audit.
-- Billing review after the provider reporting delay.
-- Independent fresh-clone reproduction and final QA sign-off.
-
-## Community and sponsorship configuration
-
-- Discussion forms are committed to `main` for General, Ideas, Q&A, and Show and Tell. The Announcements category is recommended for maintainer-only posts.
-- The category plan and moderation guidance are documented in `docs/community-and-sponsorship.md`.
-- GitHub currently reports `has_discussions: false`; an administrator still needs to enable the feature in repository Settings and create/verify the categories.
-- `SUPPORT.md` records the maintainer's Skrill recipient email, `biwunor@gmail.com`. Skrill's official guidance confirms that a registered email address can receive Skrill-to-Skrill transfers.
-- The interim `.github/FUNDING.yml` containing a `mailto:` custom URL is removed on the Project 001 work branch because GitHub's Sponsor button requires a complete HTTP or HTTPS URL. No public Skrill payment URL has been verified yet; the Funding button must remain pending.
-- GitHub Sponsors approval, payout details, and tax setup are not verified. No GitHub Sponsors profile is advertised as active.
-
-## Work branch and continuation
-
-Further Project 001 changes are being prepared on `work/001-first-aws-environment-20261211`, based on the verified `main` commit. This avoids pushing additional development work to the CI-triggering default branch while the Actions billing restriction remains unresolved. The work branch removes the unsupported mailto-based Funding file and corrects the sponsorship wording; the changes are not yet merged.
-
-## Execution boundary
-
-No AWS credentials were used for these source and documentation updates. No AWS API calls, infrastructure planning, resource creation, resource deletion, or billable cloud usage were initiated during this work. No change set has been created by this assistant for the user's account.
-
-The community administration script has not been executed against GitHub. Its execute option remains a separate administrative action requiring repository permissions and explicit approval.
+No AWS credentials were used for this branch work. No AWS API planning, CloudFormation change set, stack creation, EC2 launch, resource modification, resource deletion, or billable cloud usage was initiated. The optional web server is only code in the template and remains disabled by default.
 
 ## Release decision
 
-**NOT READY FOR PRODUCTION RELEASE.** The source architecture and documentation are being strengthened, but acceptance remains blocked on current-source validation, successful hosted CI, AWS service-side checks, an explicitly approved live deployment, operational verification, cleanup evidence, and independent review.
+**NOT READY FOR PRODUCTION RELEASE.** The source design and community settings are in place, but current-source tests, hosted CI, AWS service-side validation, an approved deployment, operational verification, cleanup evidence, and independent review remain outstanding.
