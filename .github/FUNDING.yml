@@ -1,4 +1,0 @@
-# Interim contact route for direct sponsorship coordination.
-# This opens an email composer; it is NOT a Skrill checkout URL.
-# Replace/add a verified public Skrill URL when the maintainer supplies it.
-custom: ["mailto:biwunor@gmail.com?subject=Project%20001%20Sponsorship%20via%20Skrill"]
