@@ -300,7 +300,7 @@ The repository's GitHub Sponsorships feature is enabled. See [SUPPORT.md](SUPPOR
 - [x] Ubuntu/Linux Bash deployment, change-set cancellation, verification, deletion, and residual-resource audit scripts authored.
 - [x] Account verification, change-set ownership checks, explicit execution approval, and interactive destructive-action gates authored.
 - [x] Structural, optional-web-server configuration, and mock-AWS safety tests authored.
-- [ ] Current-source local test run and evidence refresh.
+- [x] Current-source local validation, Node architecture tests (14/14), Git Bash syntax parsing, and mock AWS deployment/cancellation safety suites; results and environment limitations recorded in the QA report.
 - [ ] Successful GitHub-hosted CI run.
 - [ ] AWS CloudFormation service-side validation.
 - [ ] Approved live AWS deployment and resource verification.
