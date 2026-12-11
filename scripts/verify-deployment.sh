@@ -331,7 +331,8 @@ if web_instance_id:
     inbound = ingress[0]
     if (inbound.get("IpProtocol") != "tcp" or inbound.get("FromPort") != 80 or
         inbound.get("ToPort") != 80 or
-        {item.get("CidrIp") for item in inbound.get("IpRanges", [])} != {"0.0.0.0/0"}):
+        {item.get("CidrIp") for item in inbound.get("IpRanges", [])} != {"0.0.0.0/0"} or
+        inbound.get("Ipv6Ranges") or inbound.get("UserIdGroupPairs") or inbound.get("PrefixListIds")):
         raise SystemExit("ERROR: optional web-server inbound rule must allow public HTTP port 80 only.")
     egress = web_group.get("IpPermissionsEgress", [])
     if len(egress) != 1:
@@ -339,7 +340,8 @@ if web_instance_id:
     outbound = egress[0]
     if (outbound.get("IpProtocol") != "tcp" or outbound.get("FromPort") != 443 or
         outbound.get("ToPort") != 443 or
-        {item.get("CidrIp") for item in outbound.get("IpRanges", [])} != {"0.0.0.0/0"}):
+        {item.get("CidrIp") for item in outbound.get("IpRanges", [])} != {"0.0.0.0/0"} or
+        outbound.get("Ipv6Ranges") or outbound.get("UserIdGroupPairs") or outbound.get("PrefixListIds")):
         raise SystemExit("ERROR: optional web-server outbound rule must allow HTTPS port 443 only.")
 
     volumes = read("web-volume").get("Volumes", [])
