@@ -39,24 +39,23 @@ GitHub lets maintainers manage category formats and descriptions in the Discussi
 
 ## Sponsorship configuration
 
-The repository's `.github/FUNDING.yml` contains an interim custom contact link:
+**Skrill recipient email:** `biwunor@gmail.com`.
 
-- Recipient/contact email: `biwunor@gmail.com`
-- Link behavior: opens an email composer to coordinate a Skrill contribution.
-- Direct Skrill payment URL: pending receipt and verification from the maintainer.
+Skrill's official support guidance confirms that a personal account can receive a Skrill-to-Skrill transfer using its registered email address or phone number. A sender starts the transfer from Skrill's Transfer area, selects Skrill-to-Skrill, enters the recipient email and amount, checks the summary, and confirms. See [receiving money through Skrill](https://www.skrill.com/en/support/question/89/how-do-i-receive-money-using-skrill/) and [sending Skrill-to-Skrill by email](https://www.skrill.com/en/support/question/104/how-can-i-send-money-to-e-mail-skrill-to-skrill/).
 
-The mail link is not a Skrill checkout URL and no payment is taken by clicking it. The public Skrill URL should replace or supplement the email contact only after the maintainer supplies it.
+A public Skrill profile/payment URL has not yet been verified from the maintainer's active account. The email is a valid recipient identifier for a Skrill-to-Skrill transfer, but it is not a public HTTPS checkout link.
 
-GitHub's funding file supports custom funding URLs and GitHub Sponsors usernames. The current file does not assert that a GitHub Sponsors profile is approved. The maintainer must complete the GitHub Sponsors application and profile setup separately before a GitHub Sponsors username is advertised. Nigeria appears on GitHub's supported-region list, but payout eligibility and profile approval still depend on GitHub's requirements, identity, tax, payout, and two-factor authentication checks. See [displaying a sponsor button](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository), [Sponsors eligibility](https://docs.github.com/en/sponsors/getting-started-with-github-sponsors/about-github-sponsors), and [personal account setup](https://docs.github.com/en/sponsors/receiving-sponsorships-through-github-sponsors/setting-up-github-sponsors-for-your-personal-account).
+GitHub requires custom entries in `.github/FUNDING.yml` to be complete HTTP or HTTPS URLs. A `mailto:` value is not an acceptable custom funding URL. The invalid interim file has therefore been removed on the Project 001 work branch pending a verified Skrill URL. See [GitHub's Sponsor button requirements](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository).
+
+GitHub Sponsors is separate from Skrill. Nigeria is on the supported-region list, but a maintainer must complete the GitHub Sponsors profile, enable two-factor authentication, submit bank and tax information, and receive approval before advertising a GitHub Sponsors profile. See [Sponsors eligibility](https://docs.github.com/en/sponsors/getting-started-with-github-sponsors/about-github-sponsors) and [personal account setup](https://docs.github.com/en/sponsors/receiving-sponsorships-through-github-sponsors/setting-up-github-sponsors-for-your-personal-account).
 
 ## Rollout status
 
-- [x] Skrill contact email recorded with clear interim-link behavior.
-- [x] GitHub FUNDING.yml prepared with a mailto contact, not an invented payment URL.
+- [x] Skrill recipient email recorded in `SUPPORT.md` with the verified Skrill-to-Skrill transfer method.
 - [x] Discussion category design and guidelines documented.
-- [x] Discussion category forms prepared for General, Ideas, Q&A, and Show and tell.
+- [x] Discussion category forms prepared for General, Ideas, Q&A, and Show and Tell.
+- [x] Invalid `mailto:` funding file removed from the Project 001 work branch.
+- [ ] Restore `.github/FUNDING.yml` with a verified public Skrill HTTPS URL once the maintainer supplies or confirms it.
 - [ ] Enable the repository Discussions feature in GitHub Settings.
-- [ ] Create/verify the five category names and formats in the Discussions UI.
-- [ ] Merge this community branch into the default branch after review and the billing/CI pause is resolved.
-- [ ] Add the verified public Skrill URL when supplied.
+- [ ] Create/verify the five category names and formats in the Discussions interface.
 - [ ] Complete and receive approval for GitHub Sponsors before advertising a GitHub Sponsors profile.
