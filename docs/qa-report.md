@@ -45,6 +45,7 @@
 
 - An earlier source baseline on `main` at commit `c527f7983bbd9dc56503fb80a5bd85e99c03f498` had local Bash syntax parsing, the structural validator, 10 Node architecture tests, and CloudFormation JSON parsing reported as passing. Those results predate the optional workload and do not certify this work branch.
 - During the current branch review, the CloudFormation template was parsed as JSON and its 21 resource declarations (17 base + 4 conditional) were inspected. This is not a successful test-run record.
+- A separate source-structure audit of the current template passed: the 17 base resources and four conditionally gated web resources were present; `EnableWebServer` defaulted to false; the optional resources shared the `CreateWebServer` condition; the server security group declared HTTP 80 ingress and HTTPS 443 egress only; the IAM role referenced `AmazonSSMManagedInstanceCore`; IMDSv2 was required; the root volume was encrypted 8 GiB gp3 with termination deletion and tag propagation; and the user data enabled SSM Agent and Apache. This was a direct JSON/source inspection, not execution of the repository's validator or unit tests.
 - The GitHub repository's Actions workflow is designed to run on pushes to `main` and pull requests targeting `main`. It is not currently available because of the billing restriction. No run has been rerun.
 
 Outstanding checks for this branch:
@@ -63,13 +64,13 @@ Outstanding checks for this branch:
 ## GitHub Discussions and sponsorship
 
 - GitHub's repository setting `has_discussions` is **true** (verified December 11, 2026).
-- The live category page shows Announcements (restricted/maintainer-only), General, Ideas, Polls, Q&A (answers enabled), and Show and tell.
+- The live category manager shows Announcements (restricted/maintainer-only), General, Ideas, Polls, Q&A (answers enabled), and Show and tell.
 - The repository contains category-form files for General, Ideas, Q&A, and Show and tell. No auto-generated welcome post or announcement was published.
-- The repository-level GitHub Sponsorships feature is enabled.
+- The repository-level GitHub Sponsorships feature checkbox is **On**.
 - `SUPPORT.md` contains the maintainer's Skrill recipient email, `biwunor@gmail.com`. Skrill's official help confirms a personal wallet can receive a Skrill-to-Skrill transfer using the registered email address or phone number.
-- The signed-in Skrill account tabs inspected in Firefox were on account-settings pages; no public, account-specific Skrill HTTPS payment/profile URL was found.
-- GitHub requires custom values in `.github/FUNDING.yml` to be complete HTTP(S) URLs. A `mailto:` value is not a valid custom funding link. The invalid file has been removed on this work branch; it still exists on `main` until a reviewed branch merge.
-- GitHub Sponsors eligibility includes Nigeria, but the personal Sponsors profile, 2FA, payout/bank information, tax form, and GitHub approval have not been verified. The public profile route redirected to GitHub's signup flow; no active profile URL is being advertised.
+- Two signed-in Skrill tabs were inspected in Firefox; both were on account-settings pages. No public, account-specific Skrill HTTPS payment/profile URL was found.
+- GitHub requires custom values in `.github/FUNDING.yml` to be complete HTTP(S) URLs. A `mailto:` value is not a valid custom funding link. The invalid file has been removed on this work branch; it remains on `main` until the work branch can be merged.
+- The public GitHub Sponsors profile route redirected to the signup flow. The maintainer's personal Sponsors application, 2FA, payout/bank information, tax form, and GitHub approval have not been verified; no active GitHub Sponsors profile URL is advertised.
 - The Sponsor button's direct Skrill link remains pending a verified public HTTPS URL.
 
 ## Execution and safety boundary
