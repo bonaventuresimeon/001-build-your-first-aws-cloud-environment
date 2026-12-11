@@ -147,11 +147,13 @@ test('optional web server is a hardened Amazon Linux demo instance in public sub
   assert.equal(instance.MetadataOptions.HttpPutResponseHopLimit,1);
   assert.equal(instance.MetadataOptions.HttpEndpoint,'enabled');
   assert.equal(instance.CreditSpecification.CpuCredits,'standard');
+  assert.equal(instance.PropagateTagsToVolumeOnCreation,true);
   assert.deepEqual(instance.BlockDeviceMappings[0].Ebs,{
     VolumeSize:8,VolumeType:'gp3',Encrypted:true,DeleteOnTermination:true
   });
   const userData = instance.UserData['Fn::Base64']['Fn::Sub'];
   assert.ok(userData.includes('dnf install -y httpd'));
+  assert.ok(userData.includes('systemctl enable --now amazon-ssm-agent'));
   assert.ok(userData.includes('systemctl enable httpd'));
   assert.ok(userData.includes('systemctl start httpd'));
   assert.ok(template.Outputs.WebServerInstanceId.Condition === 'CreateWebServer');
