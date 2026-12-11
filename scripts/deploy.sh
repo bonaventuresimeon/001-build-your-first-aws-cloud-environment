@@ -28,6 +28,7 @@ Execute the exact reviewed CREATE change set:
     --acknowledge-potential-charges
 
 --plan creates a change set but does not create or update infrastructure.
+--with-web-server is valid only with --plan and adds an optional EC2 web server.
 --execute only executes a previously created and inspected CREATE change set.
 USAGE
 }
