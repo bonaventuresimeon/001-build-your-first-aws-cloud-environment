@@ -290,9 +290,9 @@ See the [release acceptance criteria](docs/acceptance-criteria.md), [QA report](
 
 ## Community and sponsorship
 
-The discussion category forms and setup instructions are in [Community and Sponsorship Setup](docs/community-and-sponsorship.md). Recommended categories cover announcements, general conversation, ideas, Q&A, and reproducible build reports. The repository Discussions feature still needs to be enabled in GitHub Settings before those categories become active.
+**GitHub Discussions is enabled.** The repository has Announcements, General, Ideas, Polls, Q&A, and Show and tell categories. The category forms and moderation guidance are documented in [Community and Sponsorship Setup](docs/community-and-sponsorship.md).
 
-See [SUPPORT.md](SUPPORT.md) for technical support and sponsorship information. Skrill-to-Skrill transfers can be addressed to the maintainer's registered Skrill email, `biwunor@gmail.com`; Skrill confirms that its registered email can be used to receive transfers from another Skrill user. This is not a public checkout URL. The GitHub Funding button remains pending a verified HTTPS Skrill link. GitHub Sponsors is separate and will only be advertised after the maintainer's profile has been approved.
+The repository's GitHub Sponsorships feature is enabled. See [SUPPORT.md](SUPPORT.md) for technical support and direct Skrill instructions. Skrill-to-Skrill transfers can be sent to the maintainer's registered recipient email, `biwunor@gmail.com`; this is not a public checkout URL. GitHub's own funding-file rules require a complete HTTP(S) URL for custom links, so the Sponsor button's custom Skrill link remains pending a verified public payment/profile URL. GitHub Sponsors is separate from Skrill and will only be advertised under a username after the maintainer's profile is approved.
 
 ## Delivery status
 
