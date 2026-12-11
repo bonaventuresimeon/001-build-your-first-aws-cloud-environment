@@ -39,27 +39,40 @@
 - The deployment script accepts the web-server flag only with `--plan`, requests `CAPABILITY_IAM`, and allows only the exact base resource set or the base plus all four optional resources.
 - The live verifier has conditional checks for EC2 state, HTTP page reachability, SSM Online status, security-group rules, IMDSv2, and encrypted EBS storage when the optional server exists.
 
-## Validation status
+## Current-source validation
 
-**Current work-branch source has not yet completed an end-to-end local test run or hosted CI.** The following results must not be confused with validation of the new optional EC2 implementation:
+**Source revision tested:** `c45fe418c75c09e21284e3750059eda269cad080`. The only commit after the source snapshot used for testing changed this QA report; the CloudFormation template, scripts, and tests tested below are unchanged.
 
-- An earlier source baseline on `main` at commit `c527f7983bbd9dc56503fb80a5bd85e99c03f498` had local Bash syntax parsing, the structural validator, 10 Node architecture tests, and CloudFormation JSON parsing reported as passing. Those results predate the optional workload and do not certify this work branch.
-- During the current branch review, the CloudFormation template was parsed as JSON and its 21 resource declarations (17 base + 4 conditional) were inspected. This is not a successful test-run record.
-- A separate source-structure audit of the current template passed: the 17 base resources and four conditionally gated web resources were present; `EnableWebServer` defaulted to false; the optional resources shared the `CreateWebServer` condition; the server security group declared HTTP 80 ingress and HTTPS 443 egress only; the IAM role referenced `AmazonSSMManagedInstanceCore`; IMDSv2 was required; the root volume was encrypted 8 GiB gp3 with termination deletion and tag propagation; and the user data enabled SSM Agent and Apache. This was a direct JSON/source inspection, not execution of the repository's validator or unit tests.
-- The GitHub repository's Actions workflow is designed to run on pushes to `main` and pull requests targeting `main`. It is not currently available because of the billing restriction. No run has been rerun.
+Checks executed on the Phamous Windows workstation on December 11, 2026:
 
-Outstanding checks for this branch:
+| Check | Result | Notes |
+|---|---|---|
+| CloudFormation JSON parsing | **PASS** | Python 3.14.7 `json.tool` parsed the current 21-resource template. |
+| Structural validator | **PASS** | `scripts/validate-template.mjs` checked two-AZ network, subnet addressing, routing, S3 endpoint, deny-all baseline group, optional SSM web server, IMDSv2, release tags, and cost-scope controls. |
+| Node architecture tests | **PASS — 14/14** | All 14 tests passed, including the four optional web-server behavior/security cases. |
+| Bash syntax | **PASS** | Git for Windows Bash parsed `deploy.sh`, `cancel-change-set.sh`, `verify-deployment.sh`, `destroy.sh`, `audit-cleanup.sh`, `test-safety-guards.sh`, and `test-cancel-change-set.sh`. |
+| Mock AWS deployment safety suite | **PASS** | Fake AWS CLI only; covered default local validation, account matching, default network-only planning, explicit optional web-server planning, exact change-set resource scope, ownership tags, cost acknowledgement, and typed ARN execution. |
+| Mock AWS cancellation suite | **PASS** | Fake AWS CLI only; covered preflight, exact ARN confirmation, `REVIEW_IN_PROGRESS` ownership, change-set removal, and empty placeholder-stack cleanup. |
+| ShellCheck | **NOT RUN** | Not installed on the workstation. |
+| cfn-lint | **NOT RUN** | Not installed on the workstation. |
 
-- [ ] Run Bash syntax checks on the current branch.
-- [ ] Run the current Node structural validator and all architecture tests.
-- [ ] Run both mock AWS safety suites in a clean Linux environment.
-- [ ] Run ShellCheck and cfn-lint.
-- [ ] Obtain a successful hosted CI run after the Actions billing restriction is resolved.
-- [ ] Perform AWS CloudFormation service-side template validation in an approved account and Region.
+**Environment qualification:** these are real local test executions, but they were performed on Windows using Git for Windows Bash and Python 3.14.7. The workstation's WSL launcher cannot mount its missing Ubuntu virtual disk. Do not label these results as an Ubuntu/Linux-runner pass. The clean Linux verification gate remains open.
+
+## Continuous integration
+
+The latest observed GitHub Actions run is [run 47428124161](https://github.com/bonaventuresimeon/001-build-your-first-aws-cloud-environment/actions/runs/47428124161), against `main` commit `c66f60383a8ec1833c40169bb8c1034bec8e228a`. It concluded `failure` before a runner was assigned (`runner_id=0`, no workflow steps reported). The repository owner has reported an unpaid-billing restriction affecting Actions. The current work branch has not been pushed to `main`, a pull request has not been opened, and no new hosted workflow run has been triggered.
+
+## Remaining acceptance gates
+
+- [ ] Execute the current-source test suite on a clean Ubuntu/Linux host.
+- [ ] Run ShellCheck against all operational scripts and mock tests.
+- [ ] Run cfn-lint against the 21-resource CloudFormation template.
+- [ ] Obtain a successful GitHub-hosted CI run tied to the final reviewed commit after the Actions billing restriction is resolved.
+- [ ] Run AWS CloudFormation service-side template validation in an approved account and Region.
 - [ ] Only after separate authorization, deploy either the network-only plan or an explicitly cost-approved optional web-server plan.
-- [ ] Capture live subnet, route, endpoint, security-group, SSM, HTTP, instance, and volume evidence appropriate to the selected plan.
+- [ ] Capture redacted AWS resource, route, endpoint, security-group, SSM, HTTP, instance, and volume evidence applicable to the selected plan.
 - [ ] Complete an approved teardown and residual-resource/billing review.
-- [ ] Obtain an independent fresh-clone reproduction and QA sign-off.
+- [ ] Obtain independent fresh-clone reproduction and QA sign-off.
 
 ## GitHub Discussions and sponsorship
 
