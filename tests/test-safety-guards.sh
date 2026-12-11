@@ -76,6 +76,13 @@ types = {
   "PrivateS3Endpoint":"AWS::EC2::VPCEndpoint",
   "WorkloadSecurityGroup":"AWS::EC2::SecurityGroup"
 }
+if os.environ.get("MOCK_WITH_WEBSERVER") == "true":
+  types.update({
+    "WebServerSecurityGroup":"AWS::EC2::SecurityGroup",
+    "WebServerRole":"AWS::IAM::Role",
+    "WebServerInstanceProfile":"AWS::IAM::InstanceProfile",
+    "WebServerInstance":"AWS::EC2::Instance"
+  })
 changes = [
   {"Type":"Resource","ResourceChange":{
     "LogicalResourceId":name,"ResourceType":kind,"Action":"Add","Replacement":"False"
@@ -99,7 +106,10 @@ print(json.dumps({
   "Parameters":[
     {"ParameterKey":"AvailabilityZoneA","ParameterValue":"us-east-1a"},
     {"ParameterKey":"AvailabilityZoneB","ParameterValue":"us-east-1b"}
-  ],
+  ] + ([] if os.environ.get("MOCK_WITH_WEBSERVER") != "true" else [
+    {"ParameterKey":"EnableWebServer","ParameterValue":"true"},
+    {"ParameterKey":"WebServerInstanceType","ParameterValue":"t3.micro"}
+  ]),
   "Changes":changes
 }))
 PY
@@ -111,7 +121,17 @@ PY
     printf 'mocked stack waiter success\n'
     ;;
   "cloudformation describe-stacks")
-    printf '%s\n' "CREATE_COMPLETE"
+    if [[ "$*" == *"--query"* ]]; then
+      printf '%s\n' "CREATE_COMPLETE"
+    else
+      cat <<'JSON'
+{"Stacks":[{"StackStatus":"REVIEW_IN_PROGRESS","Tags":[
+  {"Key":"PortfolioId","Value":"001"},
+  {"Key":"PortfolioSequence","Value":"001"},
+  {"Key":"ReleaseId","Value":"aws-network-foundation-001"}
+]}]}
+JSON
+    fi
     ;;
   *)
     echo "Unexpected AWS mock call: $*" >&2
@@ -163,6 +183,25 @@ grep -q "cloudformation describe-change-set" "$AWS_CALL_LOG"
   echo "FAIL: planning executed a change set." >&2; exit 1;
 }
 
+# The optional first web server is included only when the operator opts in during planning.
+: > "$AWS_CALL_LOG"
+MOCK_WITH_WEBSERVER="true" bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region "$REGION" \
+  --plan --with-web-server --expected-account-id "$ACCOUNT" >/dev/null
+grep -q "EnableWebServer=true" "$AWS_CALL_LOG"
+grep -q "CAPABILITY_IAM" "$AWS_CALL_LOG"
+! grep -q "cloudformation execute-change-set" "$AWS_CALL_LOG" || {
+  echo "FAIL: optional web-server planning executed resources before review." >&2; exit 1;
+}
+unset MOCK_WITH_WEBSERVER
+
+# Enabling the web-server switch without --plan must be rejected before AWS access.
+: > "$AWS_CALL_LOG"
+if bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region "$REGION" \
+  --with-web-server >/dev/null 2>&1; then
+  echo "FAIL: --with-web-server was accepted outside planning mode." >&2; exit 1
+fi
+[[ ! -s "$AWS_CALL_LOG" ]] || { echo "FAIL: invalid web-server invocation called AWS." >&2; exit 1; }
+
 # Execution is blocked unless cost acknowledgement and exact ARN confirmation are supplied.
 : > "$AWS_CALL_LOG"
 if bash "$ROOT_DIR/scripts/deploy.sh" --stack-name "$STACK" --region "$REGION" \
@@ -206,4 +245,4 @@ grep -q "cloudformation execute-change-set" "$AWS_CALL_LOG"
 grep -q "cloudformation wait stack-create-complete" "$AWS_CALL_LOG"
 grep -q "cloudformation describe-stacks" "$AWS_CALL_LOG"
 
-echo "PASS: local-only preflight, account matching, AZ planning, non-executed change-set review, release-tag checks, cost acknowledgement, and interactive exact-ARN execution."
+echo "PASS: local-only preflight, account matching, AZ planning, explicit optional web-server planning, change-set scope, release-tag checks, cost acknowledgement, and interactive exact-ARN execution."
