@@ -7,7 +7,7 @@
 ## Repository and revision status
 
 - Default branch: `main`, last verified at `c66f60383a8ec1833c40169bb8c1034bec8e228a`.
-- Active development branch: `work/001-first-aws-environment-20261211`, current QA-report commit `66d43849c91b7a7f3122c2a337717d285ffaf5dd`.
+- Active development branch: `work/001-first-aws-environment-20261211`; all unreleased AWS source and documentation changes remain on this branch.
 - All current AWS source changes described below are on the work branch only. They have not been merged into `main`.
 - GitHub Actions is currently blocked by the unpaid-billing restriction reported by the repository owner. No additional Actions run has been deliberately triggered, and no pull request has been opened.
 
