@@ -88,6 +88,13 @@ The latest observed GitHub Actions run is [run 48747557406](https://github.com/b
 - GitHub Sponsors approval and publication are verified in Firefox on December 11, 2026. The signed-in dashboard displayed: Your GitHub Sponsors profile was approved and is now public. Public profile URL: https://github.com/sponsors/bonaventuresimeon. The owner profile and checkout preview pages rendered. The checkout preview displayed a selected $1,000/month tier; no payment was submitted. A separate private-window attempt remained blank, so anonymous third-party rendering/payment is not claimed.
 - Skrill remains available as a manual Skrill-to-Skrill transfer method via the registered email in SUPPORT.md; there is no verified public Skrill HTTPS checkout URL, so it is not advertised as a custom funding link.
 
+## AWS Region decision
+
+- Portfolio-wide default selected on December 11, 2026: **US East (N. Virginia), us-east-1**. The decision and regional exceptions are documented in [region-strategy.md](region-strategy.md).
+- The local AWS CLI profile project001-live has its Region field set to us-east-1.
+- Browser-based aws login has opened the AWS sign-in endpoint, but the page has not rendered/completed authentication. No caller identity is available yet.
+- No AWS service-side validation, change set, stack creation, or billable resource operation has been started.
+
 ## Execution and safety boundary
 
 An actual AWS CLI identity check was attempted with aws sts get-caller-identity and returned NoCredentials (exit code 253); AWS CLI had no profile, access key, secret key, or Region configured. No AWS credentials were used for this branch work. No AWS API planning, CloudFormation change set, stack creation, EC2 launch, resource modification, resource deletion, or billable cloud usage was initiated. The optional web server is only code in the template and remains disabled by default.

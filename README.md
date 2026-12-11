@@ -288,6 +288,10 @@ This release is not accepted based on source code or local tests alone. Required
 
 See the [release acceptance criteria](docs/acceptance-criteria.md), [QA report](docs/qa-report.md), [implementation guide](docs/implementation-guide.md), and [AWS architecture and operational references](docs/aws-reference-architecture.md).
 
+## AWS Region standard
+
+The portfolio default AWS Region is **US East (N. Virginia), us-east-1**. Germany and Ireland remain documented exceptions for data-location or customer requirements. See the [AWS Region strategy](docs/region-strategy.md), including service-availability and latency trade-offs. A Region default does not guarantee every AWS service or feature is present there; verify each project's exact service requirements.
+
 ## Community and sponsorship
 
 **GitHub Discussions is enabled.** The repository has Announcements, General, Ideas, Polls, Q&A, and Show and tell categories. The category forms and moderation guidance are documented in [Community and Sponsorship Setup](docs/community-and-sponsorship.md).
