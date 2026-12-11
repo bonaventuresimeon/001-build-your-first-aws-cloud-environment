@@ -4,9 +4,9 @@ This guide explains why the source files exist, what work they perform, how they
 
 ## 1. What this project builds
 
-Project 001 builds the secure network foundation of a beginner's first AWS environment. The current CloudFormation stack defines the AWS Virtual Private Cloud (VPC) layer across two Availability Zones. It does not deploy an application or compute service; that boundary avoids introducing running workloads or public IP addresses before the learner understands identity, networking, cost, and release controls.
+Project 001 builds a secure first AWS environment. The CloudFormation template always creates a 17-resource network foundation: one VPC, four subnets across two Availability Zones, an Internet Gateway, route tables and associations, one S3 Gateway Endpoint, and one deny-all baseline workload security group.
 
-The CloudFormation template creates 17 network resources: one VPC, four subnets across two Availability Zones, an Internet Gateway, route tables and associations, one S3 Gateway Endpoint, and one deny-all workload security group.
+A separate optional switch can add one Amazon Linux 2023 web server and its three supporting resources. That four-resource workload is disabled by default, so a learner can complete the network-only build without EC2 compute or a dedicated public IPv4 address. The optional server is selected only at planning time and requires a separate review of its EC2, EBS, public IPv4 and data-transfer costs.
 
 Plain-language network model:
 
@@ -18,9 +18,11 @@ Plain-language network model:
 - A **Gateway VPC Endpoint** provides a private route to a supported AWS service such as S3.
 - A **security group** is a stateful network filter attached to supported resources.
 
-The public subnets are public-routing subnets because their route table has a default route to the IGW. They do not automatically assign public IPv4 addresses, and this release does not put a server in them. The two private subnets have no general internet route. The S3 Gateway Endpoint is the only private service route defined here. The workload security group begins with no inbound or outbound permissions.
+The public subnets are public-routing subnets because their route table has a default route to the IGW. They do not automatically assign public IPv4 addresses. The optional EC2 server, when explicitly enabled, receives a public IPv4 address in public subnet A. The two private subnets have no general internet route. The S3 Gateway Endpoint is the only private service route defined here. The baseline workload security group begins with no inbound or outbound permissions.
 
-This is a network foundation consumed by later application releases. It is not a complete application, a complete security architecture, or a guarantee of production availability on its own.
+The optional web server is a learning workload, not a production application. It accepts HTTP TCP 80 only, has no inbound SSH rule, uses outbound HTTPS TCP 443 for Systems Manager and package access, requires IMDSv2, and uses an encrypted EBS root volume. Its attached role uses the AWS-managed `AmazonSSMManagedInstanceCore` policy so the operator can connect with Systems Manager Session Manager. <https://docs.aws.amazon.com/systems-manager/latest/userguide/ami-preinstalled-agent.html> <https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-prerequisites.html>
+
+The default network environment is a foundation rather than a complete security architecture. The optional HTTP page is not production-ready and must not receive credentials or sensitive data.
 
 ## 2. How the files fit together
 
@@ -84,6 +86,10 @@ JSON does not permit comments. Do not insert `//` or `/* ... */` into this file 
 | `PrivateSubnetAzBAssociation` | Association between private subnet B and private route table B | Enforces the intended route policy for private subnet B. |
 | `PrivateS3Endpoint` | S3 Gateway VPC Endpoint associated with both private route tables | Gives private subnets a route to S3 without a NAT Gateway or general internet route. |
 | `WorkloadSecurityGroup` | Security group with empty ingress and egress rules | Creates a deny-all starting point; a service release must add only its reviewed traffic requirements. |
+| `WebServerSecurityGroup` | Optional security group allowing inbound HTTP 80 only and outbound HTTPS 443 only | Public users can load the sample page, while SSH and unrelated egress remain blocked. |
+| `WebServerRole` | Optional IAM role with EC2 trust and `AmazonSSMManagedInstanceCore` | Allows Systems Manager to manage the instance without an inbound SSH rule or embedded access keys. |
+| `WebServerInstanceProfile` | Optional instance profile containing `WebServerRole` | Makes the IAM role available to the EC2 instance through the supported instance-profile mechanism. |
+| `WebServerInstance` | Optional Amazon Linux 2023 EC2 instance in public subnet A | Runs the Apache sample page, uses IMDSv2, has an encrypted 8 GiB gp3 root volume, and is administered with Session Manager. |
 
 **Important fields inside resources**
 
@@ -100,9 +106,9 @@ The template requires `AvailabilityZoneA` and `AvailabilityZoneB`. The deploymen
 
 **What the template deliberately does not create**
 
-No EC2 instances, ECS/EKS clusters, databases, NAT Gateways, load balancers, Elastic IP addresses, or paid interface endpoints are included. No automatic public IPv4 address is allocated. No application traffic is opened in the workload security group.
+The network-only default does not create an EC2 instance or dedicate a public IPv4 address. The optional web-server configuration is the only permitted EC2 instance in this release. The stack never creates ECS/EKS clusters, databases, NAT Gateways, load balancers, Elastic IP allocations, or paid interface endpoints. No subnet automatically assigns public IPv4 addresses. No application traffic is opened in the baseline workload security group.
 
-**Side effects and cost:** the template is only a declaration in Git. AWS resources are not created until a change set is executed. The VPC and S3 gateway endpoint do not have an additional gateway endpoint charge according to AWS, but other AWS usage and services later attached to the network may incur charges. Recheck the current AWS pricing pages for the selected Region before execution.
+**Side effects and cost:** the template is only a declaration in Git. AWS resources are not created until a change set is executed. The network-only deployment does not create compute. If the optional web server is enabled, it creates a billable EC2 instance, encrypted EBS root volume, and public IPv4 address. AWS currently lists an in-use public IPv4 address at US$0.005/hour (US$3.60 for a 720-hour month), before EC2, EBS and data-transfer costs. Recheck [AWS VPC pricing](https://aws.amazon.com/vpc/pricing/) and [EC2 on-demand pricing](https://aws.amazon.com/ec2/pricing/on-demand/) for the selected Region before execution.
 
 ## 4. Operational scripts
 
@@ -121,9 +127,10 @@ No EC2 instances, ECS/EKS clusters, databases, NAT Gateways, load balancers, Ela
 5. Converts IPv4 addresses and CIDR prefix lengths into address ranges. This makes it possible to detect overlapping subnet ranges and ranges outside the VPC.
 6. Checks subnet references, AZ parameter references, and public IPv4 auto-assignment settings.
 7. Checks the public route, the four subnet-to-route-table associations, private route isolation and the S3 endpoint association.
-8. Checks that the workload security group has no ingress or egress rules.
-9. Rejects prohibited compute and paid network resource types.
-10. Checks for expected release tags and credential-like strings.
+8. Checks that the baseline workload security group has no ingress or egress rules.
+9. Checks that the optional server defaults to disabled and, when selected, uses the allowed instance types, Amazon Linux 2023 AMI parameter, SSM role, HTTP-only ingress, HTTPS-only egress, IMDSv2, encrypted root volume, and managed web-server bootstrap.
+10. Rejects prohibited network and compute resource types, as well as extra EC2 instances.
+11. Checks for expected release tags and credential-like strings.
 
 **Important functions:**
 
@@ -175,9 +182,11 @@ node scripts/validate-template.mjs
 - `aws cloudformation wait stack-create-complete` waits until CloudFormation reports that the stack creation operation is complete.
 - `aws cloudformation describe-stacks` reads the resulting stack status.
 
-**What the execution checks protect against:** wrong account, wrong Region, an unowned stack, a stale or unavailable change set, an unexpected resource list, resource updates or deletes instead of the expected initial creates, missing release tags, duplicate AZ values, and mistyped change-set confirmation.
+**Optional web server planning:** add `--with-web-server` to `--plan` only. The script adds `EnableWebServer=true` to the CloudFormation parameter overrides and passes `CAPABILITY_IAM` because the conditional resources include an IAM role and instance profile. The flag is rejected outside planning mode.
 
-**Side effects and cost:** default mode is local-only. Plan mode makes AWS read/validation calls and creates change-set metadata/placeholder state but does not create the VPC resources. Execution mode creates the 17 network resources and may incur usage costs. Execution always requires the expected account ID, exact change-set ARN, charge acknowledgement and interactive confirmation.
+**What the execution checks protect against:** wrong account, wrong Region, an unowned stack, a stale or unavailable change set, a resource set other than the exact 17-resource base or base plus all four optional web resources, a mismatch between the `EnableWebServer` parameter and the resource set, resource updates or deletes instead of the expected initial creates, missing release tags, duplicate AZ values, and mistyped change-set confirmation.
+
+**Side effects and cost:** default mode is local-only. Plan mode makes AWS read/validation calls and creates change-set metadata/placeholder state but does not create the VPC or EC2 resources. Execution of the default plan creates the 17 network resources. Execution of the optional plan also creates the four conditional web-server resources and can incur EC2, EBS, public IPv4 and data-transfer costs. Both require the expected account ID, exact change-set ARN, charge acknowledgement and interactive confirmation.
 
 ### `scripts/cancel-change-set.sh`
 
@@ -223,14 +232,15 @@ For the execution form, see the README and confirm the complete ARN.
 1. Checks the expected account.
 2. Creates a temporary working directory. The Bash EXIT trap removes it whether the script succeeds or fails.
 3. Saves the CloudFormation stack and resource inventory responses to temporary JSON files.
-4. Uses Python to check the stack status, release tags, exact 17 logical resource IDs, resource types, statuses and physical IDs.
-5. Calls read-only EC2 Describe APIs for the VPC, subnets, route tables, IGW, S3 endpoint and security group.
-6. Uses Python to compare actual AWS responses with the expected CIDRs, AZ grouping, subnet associations, route destinations, endpoint placement and empty security-group rules.
-7. Prints PASS only if all checks succeed.
+4. Uses Python to check the stack status, release tags, exact 17 network resource IDs, and—if enabled—all four optional web-server resource IDs, types, statuses and physical IDs.
+5. Calls read-only EC2 Describe APIs for the VPC, subnets, route tables, IGW, S3 endpoint and baseline security group.
+6. If the optional web server exists, describes the EC2 instance, its web security group and EBS root volume, then polls Systems Manager until the instance is Online. It also retries the public HTTP request until the expected welcome page responds or the verification window expires.
+7. Uses Python to compare actual AWS responses with the approved CIDRs, AZ grouping, route associations, endpoint placement, default-deny baseline security group, optional HTTP/HTTPS boundaries, instance type, IMDSv2 and encrypted root volume.
+8. Prints PASS only if all checks succeed.
 
 **Side effects:** read-only AWS API calls and temporary local files. It does not create or delete AWS resources.
 
-**Limit:** this network foundation has no running application. The verifier therefore checks network state, not application health, HTTP journeys, load, or customer experience. It also prints resource identifiers and AZ names; redact these in public evidence.
+**Limit:** the network-only deployment has no running workload. If the optional web server is enabled, the verifier performs one basic HTTP page check and confirms SSM registration. It does not test HTTPS, application authentication, load, high availability of an application, or customer experience. It also prints resource identifiers, public IP, and AZ names; redact these in public evidence.
 
 ### `scripts/destroy.sh`
 
@@ -306,7 +316,7 @@ A passing test means those source-level assertions are true. It does not send an
 
 Creates a temporary fake AWS CLI at the beginning of PATH. When `scripts/deploy.sh` runs, it calls the fake executable. The test records each attempted call and returns predictable JSON. This lets it verify that missing approval, wrong accounts and invalid change-set confirmations do not reach an execution command.
 
-It also tests the planning path and the approved execution path. It does not provision or delete actual AWS resources.
+It also tests the default network-only planning path, the explicit optional web-server planning path, and the approved execution path. The mock fixture must confirm the optional parameter and four-resource set match. It does not provision or delete actual AWS resources.
 
 ### `tests/test-cancel-change-set.sh`
 
@@ -400,7 +410,7 @@ bash scripts/deploy.sh \
   --acknowledge-potential-charges
 ```
 
-The operator must also type the full ARN at the interactive prompt. Do not execute until the plan and cost have been reviewed.
+The optional alternative is to add `--with-web-server` to the planning command above, then carefully review the four extra resources, `EnableWebServer=true`, IAM role permissions, HTTP/HTTPS security rules, instance type, and regional cost. Do not execute until the exact plan and costs have been reviewed. The operator must type the full ARN at the interactive prompt.
 
 ### Verify live state
 
@@ -430,7 +440,7 @@ Use `scripts/destroy.sh` only after explicit deletion approval, the exact expect
 | Mock AWS tests | Approval and safety logic handles the simulated responses as expected. | The real AWS APIs behave exactly like the stubs. |
 | GitHub Actions | The current commit passed the configured CI steps on GitHub-hosted Ubuntu. | AWS deployment or cleanup succeeded. |
 | CloudFormation validate-template | AWS accepts the template's service-side structure in the chosen Region. | Resources were created. |
-| Live verifier | Actual AWS objects match the network acceptance checks at verification time. | An application is healthy; there is no application deployed here. |
+| Live verifier | Actual AWS objects match the network acceptance checks; if enabled, the EC2 server is Online in SSM and its HTTP page responds. | HTTPS, load, production application security, or the health of services outside the checked stack. |
 | Cleanup audit | The inspected stack history and tagged regional inventory show no residual resources in the checks it performs. | The entire AWS account has zero billing. |
 
 A release is not ready for acceptance until the evidence in `docs/acceptance-criteria.md` is collected and independently reviewed.
