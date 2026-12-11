@@ -4,7 +4,7 @@ Thank you for supporting **001: Build Your First AWS Environment**.
 
 ## Technical support
 
-Use GitHub Discussions for questions about AWS account preparation, identity and access management, VPC design, CloudFormation, validation, deployment, and cleanup once repository Discussions are enabled.
+Use the enabled GitHub Discussions categories for questions about AWS account preparation, identity and access management, VPC design, CloudFormation, validation, deployment, and cleanup. Use GitHub Issues for reproducible defects in the repository.
 
 Use GitHub Issues for reproducible defects in the repository. Do not publish AWS credentials, access keys, MFA codes, account-specific secrets, private IP details, or unredacted logs.
 
