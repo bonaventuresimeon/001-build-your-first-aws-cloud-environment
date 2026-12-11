@@ -4,24 +4,17 @@ This file records the repository's discussion design and funding routes.
 
 ## GitHub Discussions
 
-**Verified repository setting at preparation time:** Discussions is disabled (`has_discussions: false`). The connected GitHub repository tool can read this setting and commit repository files, but does not expose the repository-settings write operation needed to enable the feature. The setting must be switched on in GitHub before category forms below become active.
+**Enabled and verified on December 11, 2026.** The GitHub repository API reports has_discussions: true, and the signed-in GitHub Discussions category manager showed these six categories. The General, Ideas, Q&A, and Show and tell categories have corresponding form templates in .github/DISCUSSION_TEMPLATE. No welcome discussion or announcement has been published.
 
-To enable it:
-
-1. Open the repository's [Settings](https://github.com/bonaventuresimeon/001-build-your-first-aws-cloud-environment/settings).
-2. Open **General** and find **Features**.
-3. Enable **Discussions** and save the setting.
-4. Open the new **Discussions** tab and review the starter categories.
-5. Keep the recommended categories below, or create them with the exact category slugs so the form templates match.
-
-Recommended categories:
+Configured GitHub categories:
 
 | Category | Format | Purpose |
 |---|---|---|
 | 📣 Announcements | Announcement | Maintainer-only project updates, milestones, release notes, and maintenance notices |
 | #️⃣ General | Open-ended | AWS learning questions, general conversation, and project feedback |
 | 💡 Ideas | Open-ended | Improvements to the first-environment guide, architecture, security controls, and learning flow |
-| 🙏 Q&A | Question and Answer | Questions that benefit from a clear accepted answer |
+| 📊 Polls | Poll | Community votes on documentation, labs, and learning improvements |
+| 🙏 Q&A | Question and Answer | Questions that benefit from a clear accepted answer; answers are enabled |
 | 🙌 Show and tell | Open-ended | Reproducible environment builds, test results, diagrams, and learner outcomes |
 
 The category names/slugs used by the form files are `general`, `ideas`, `q-a`, and `show-and-tell`. The Announcements category is intended for maintainers to post directly, so no submission form is needed.
@@ -39,15 +32,9 @@ GitHub lets maintainers manage category formats and descriptions in the Discussi
 
 ## Sponsorship configuration
 
-The repository's `.github/FUNDING.yml` contains an interim custom contact link:
+The maintainer's GitHub Sponsors dashboard showed the approval message **Your GitHub Sponsors profile was approved and is now public** on December 11, 2026. The public profile is [github.com/sponsors/bonaventuresimeon](https://github.com/sponsors/bonaventuresimeon). The default-branch .github/FUNDING.yml now contains github: bonaventuresimeon, which connects the repository Sponsor button to the approved profile. GitHub Sponsors is separate from Skrill.
 
-- Recipient/contact email: `biwunor@gmail.com`
-- Link behavior: opens an email composer to coordinate a Skrill contribution.
-- Direct Skrill payment URL: pending receipt and verification from the maintainer.
-
-The mail link is not a Skrill checkout URL and no payment is taken by clicking it. The public Skrill URL should replace or supplement the email contact only after the maintainer supplies it.
-
-GitHub's funding file supports custom funding URLs and GitHub Sponsors usernames. The current file does not assert that a GitHub Sponsors profile is approved. The maintainer must complete the GitHub Sponsors application and profile setup separately before a GitHub Sponsors username is advertised. Nigeria appears on GitHub's supported-region list, but payout eligibility and profile approval still depend on GitHub's requirements, identity, tax, payout, and two-factor authentication checks. See [displaying a sponsor button](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository), [Sponsors eligibility](https://docs.github.com/en/sponsors/getting-started-with-github-sponsors/about-github-sponsors), and [personal account setup](https://docs.github.com/en/sponsors/receiving-sponsorships-through-github-sponsors/setting-up-github-sponsors-for-your-personal-account).
+The Skrill recipient email, biwunor@gmail.com, remains a manual Skrill-to-Skrill transfer identifier. No public Skrill HTTPS checkout/profile URL has been verified, so no Skrill custom link is included in .github/FUNDING.yml. See [displaying a sponsor button](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository) and [Sponsors eligibility](https://docs.github.com/en/sponsors/getting-started-with-github-sponsors/about-github-sponsors).
 
 ## Rollout status
 
@@ -55,8 +42,8 @@ GitHub's funding file supports custom funding URLs and GitHub Sponsors usernames
 - [x] GitHub FUNDING.yml prepared with a mailto contact, not an invented payment URL.
 - [x] Discussion category design and guidelines documented.
 - [x] Discussion category forms prepared for General, Ideas, Q&A, and Show and tell.
-- [ ] Enable the repository Discussions feature in GitHub Settings.
-- [ ] Create/verify the five category names and formats in the Discussions UI.
-- [ ] Merge this community branch into the default branch after review and the billing/CI pause is resolved.
+- [x] Enable and verify the repository Discussions feature.
+- [x] Verify all six built-in GitHub Discussion categories and the Q&A answer setting.
+- [x] Set the approved GitHub Sponsors username in the default-branch .github/FUNDING.yml.
 - [ ] Add the verified public Skrill URL when supplied.
-- [ ] Complete and receive approval for GitHub Sponsors before advertising a GitHub Sponsors profile.
+- [x] Verify the approved and public GitHub Sponsors profile in Firefox.
