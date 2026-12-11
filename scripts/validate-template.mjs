@@ -220,6 +220,9 @@ if (webInstance?.MetadataOptions?.HttpTokens !== 'required' ||
 if (webInstance?.CreditSpecification?.CpuCredits !== 'standard') {
   issues.push('optional burstable instance must use standard CPU credit mode');
 }
+if (webInstance?.PropagateTagsToVolumeOnCreation !== true) {
+  issues.push('optional web-server EBS volumes must inherit release tags for cleanup inventory');
+}
 const rootVolume = webInstance?.BlockDeviceMappings?.[0]?.Ebs;
 if (rootVolume?.Encrypted !== true || rootVolume?.DeleteOnTermination !== true ||
     rootVolume?.VolumeType !== 'gp3' || rootVolume?.VolumeSize !== 8) {
@@ -227,9 +230,10 @@ if (rootVolume?.Encrypted !== true || rootVolume?.DeleteOnTermination !== true |
 }
 const userData = webInstance?.UserData?.['Fn::Base64']?.['Fn::Sub'] ?? '';
 if (!String(userData).includes('dnf install -y httpd') ||
+    !String(userData).includes('systemctl enable --now amazon-ssm-agent') ||
     !String(userData).includes('systemctl enable httpd') ||
     !String(userData).includes('systemctl start httpd')) {
-  issues.push('optional web server bootstrap must install and enable the Apache HTTP server');
+  issues.push('optional web server bootstrap must enable SSM Agent and install/start the Apache HTTP server');
 }
 if (template.Outputs?.WebServerURL?.Condition !== 'CreateWebServer') {
   issues.push('web server URL output must be conditional');
