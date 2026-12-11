@@ -614,7 +614,7 @@
         ],
         "UserData": {
           "Fn::Base64": {
-            "Fn::Sub": "#!/bin/bash\nset -euxo pipefail\ndnf install -y httpd\ncat > /var/www/html/index.html <<'HTML'\n<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Project 001 - Your First AWS Environment</title>\n</head>\n<body>\n  <main>\n    <h1>Welcome to your first AWS environment</h1>\n    <p>This Amazon Linux web server was provisioned by AWS CloudFormation in Project 001.</p>\n    <p>Its instance management channel uses AWS Systems Manager Session Manager; inbound SSH is not enabled.</p>\n    <p>VPC: ${VPC}</p>\n    <p>CloudFormation stack: ${AWS::StackName}</p>\n  </main>\n</body>\n</html>\nHTML\nsystemctl enable httpd\nsystemctl start httpd\n"
+            "Fn::Sub": "#!/bin/bash\nset -euxo pipefail\ndnf install -y httpd\ncat > /var/www/html/index.html <<'HTML'\n<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Project 001 - Your First AWS Environment</title>\n</head>\n<body>\n  <main>\n    <h1>Welcome to your first AWS environment</h1>\n    <p>This Amazon Linux web server was provisioned by AWS CloudFormation in Project 001.</p>\n    <p>Its instance management channel uses AWS Systems Manager Session Manager; inbound SSH is not enabled.</p>\n    <p>VPC: ${VPC}</p>\n    <p>CloudFormation stack: ${AWS::StackName}</p>\n  </main>\n</body>\n</html>\nHTML\nsystemctl enable --now amazon-ssm-agent\nsystemctl enable httpd\nsystemctl start httpd\n"
           }
         },
         "Tags": [
@@ -642,7 +642,8 @@
             "Key": "Component",
             "Value": "optional-web-server"
           }
-        ]
+        ],
+        "PropagateTagsToVolumeOnCreation": true
       }
     }
   },
