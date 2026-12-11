@@ -4,27 +4,20 @@ This file records the repository's discussion design and funding routes.
 
 ## GitHub Discussions
 
-**Verified repository setting at preparation time:** Discussions is disabled (`has_discussions: false`). The connected GitHub repository tool can read this setting and commit repository files, but does not expose the repository-settings write operation needed to enable the feature. The setting must be switched on in GitHub before category forms below become active.
+<badge>Enabled and verified on December 11, 2026</badge>
 
-To enable it:
+The repository Discussions feature is now enabled. GitHub's Discussions page shows these six built-in categories:
 
-1. Open the repository's [Settings](https://github.com/bonaventuresimeon/001-build-your-first-aws-cloud-environment/settings).
-2. Open **General** and find **Features**.
-3. Enable **Discussions** and save the setting.
-4. Open the new **Discussions** tab and review the starter categories.
-5. Keep the recommended categories below, or create them with the exact category slugs so the form templates match.
-
-Recommended categories:
-
-| Category | Format | Purpose |
+| Category | GitHub format/behavior | Project 001 use |
 |---|---|---|
-| 📣 Announcements | Announcement | Maintainer-only project updates, milestones, release notes, and maintenance notices |
-| #️⃣ General | Open-ended | AWS learning questions, general conversation, and project feedback |
-| 💡 Ideas | Open-ended | Improvements to the first-environment guide, architecture, security controls, and learning flow |
-| 🙏 Q&A | Question and Answer | Questions that benefit from a clear accepted answer |
-| 🙌 Show and tell | Open-ended | Reproducible environment builds, test results, diagrams, and learner outcomes |
+| 📣 Announcements | Announcement; restricted to maintainers | Release notes, roadmap updates, maintenance notices |
+| #️⃣ General | Open-ended chat | AWS learning questions and general feedback |
+| 💡 Ideas | Open-ended | Improvements to the first-environment guide and architecture |
+| 📊 Polls | Poll | Community decisions about documentation and learning improvements |
+| 🙏 Q&A | Q&A with answers enabled | Questions with a clear accepted answer |
+| 🙌 Show and tell | Open-ended | Reproducible builds, test results, diagrams and learner outcomes |
 
-The category names/slugs used by the form files are `general`, `ideas`, `q-a`, and `show-and-tell`. The Announcements category is intended for maintainers to post directly, so no submission form is needed.
+The repository includes matching category-form files for `general`, `ideas`, `q-a`, and `show-and-tell`. Announcements is maintainer-only, and Polls uses GitHub's native Poll format. The category names and formats were inspected in GitHub's **Manage Discussion Categories** screen after enabling the feature. No welcome discussion or announcement has been published.
 
 ## Discussion standards
 
@@ -51,11 +44,13 @@ GitHub Sponsors is separate from Skrill. Nigeria is on the supported-region list
 
 ## Rollout status
 
-- [x] Skrill recipient email recorded in `SUPPORT.md` with the verified Skrill-to-Skrill transfer method.
-- [x] Discussion category design and guidelines documented.
-- [x] Discussion category forms prepared for General, Ideas, Q&A, and Show and Tell.
-- [x] Invalid `mailto:` funding file removed from the Project 001 work branch.
-- [ ] Restore `.github/FUNDING.yml` with a verified public Skrill HTTPS URL once the maintainer supplies or confirms it.
-- [ ] Enable the repository Discussions feature in GitHub Settings.
-- [ ] Create/verify the five category names and formats in the Discussions interface.
-- [ ] Complete and receive approval for GitHub Sponsors before advertising a GitHub Sponsors profile.
+- [x] Repository Discussions feature enabled and verified through GitHub's repository setting.
+- [x] Existing categories inspected: Announcements, General, Ideas, Polls, Q&A, and Show and tell.
+- [x] Discussion forms prepared for General, Ideas, Q&A, and Show and tell.
+- [x] Moderation and security guidance documented.
+- [x] Skrill recipient email recorded in `SUPPORT.md` with the official Skrill-to-Skrill transfer method.
+- [x] GitHub Sponsorships repository feature is enabled.
+- [x] Invalid `mailto:` custom URL removed from the Project 001 work branch; GitHub requires full HTTP(S) custom funding URLs.
+- [ ] Obtain and verify a public Skrill HTTPS payment/profile URL before adding a custom funding URL to the default branch.
+- [ ] Confirm the maintainer's GitHub Sponsors application, bank payout details, tax form, and approval before listing a GitHub Sponsors username.
+- [ ] Merge the corrected sponsorship configuration from the work branch after the CI billing restriction is resolved.
