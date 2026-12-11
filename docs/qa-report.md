@@ -41,7 +41,7 @@
 
 ## Current-source validation
 
-**Source revision tested:** `c45fe418c75c09e21284e3750059eda269cad080`. The only commit after the source snapshot used for testing changed this QA report; the CloudFormation template, scripts, and tests tested below are unchanged.
+**Source revision tested:** `c45fe418c75c09e21284e3750059eda269cad080`. All commits after this source snapshot on the current work branch change only documentation or evidence files; the CloudFormation template, scripts, and tests remain unchanged and match the tested source revision.
 
 Checks executed on the Phamous Windows workstation on December 11, 2026:
 
@@ -53,8 +53,8 @@ Checks executed on the Phamous Windows workstation on December 11, 2026:
 | Bash syntax | **PASS** | Git for Windows Bash parsed `deploy.sh`, `cancel-change-set.sh`, `verify-deployment.sh`, `destroy.sh`, `audit-cleanup.sh`, `test-safety-guards.sh`, and `test-cancel-change-set.sh`. |
 | Mock AWS deployment safety suite | **PASS** | Fake AWS CLI only; covered default local validation, account matching, default network-only planning, explicit optional web-server planning, exact change-set resource scope, ownership tags, cost acknowledgement, and typed ARN execution. |
 | Mock AWS cancellation suite | **PASS** | Fake AWS CLI only; covered preflight, exact ARN confirmation, `REVIEW_IN_PROGRESS` ownership, change-set removal, and empty placeholder-stack cleanup. |
-| ShellCheck | **NOT RUN** | Not installed on the workstation. |
-| cfn-lint | **NOT RUN** | Not installed on the workstation. |
+| ShellCheck | **NOT RUN** | Pinned v0.11.0 temporary archive download did not complete at the expected size/checksum; the partial file was deleted. |
+| cfn-lint | **NOT RUN** | Temporary uvx attempt for pinned v1.62.0 stalled during package resolution; runner and cache were removed. |
 
 **Environment qualification:** these are real local test executions, but they were performed on Windows using Git for Windows Bash and Python 3.14.7. The workstation's WSL launcher cannot mount its missing Ubuntu virtual disk. Do not label these results as an Ubuntu/Linux-runner pass. The clean Linux verification gate remains open.
 
