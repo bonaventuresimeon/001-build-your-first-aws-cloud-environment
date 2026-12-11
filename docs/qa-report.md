@@ -6,10 +6,10 @@
 
 ## Repository and revision status
 
-- Default branch: `main`, last verified at `c66f60383a8ec1833c40169bb8c1034bec8e228a`.
-- Active development branch: `work/001-first-aws-environment-20261211`; all unreleased AWS source and documentation changes remain on this branch.
-- All current AWS source changes described below are on the work branch only. They have not been merged into `main`.
-- GitHub Actions is currently blocked by the unpaid-billing restriction reported by the repository owner. No additional Actions run has been deliberately triggered, and no pull request has been opened.
+- Default branch: main, last verified at 97fbb7776c6cd88007605f786a65856cdad68150.
+- Active AWS implementation branch: work/001-first-aws-environment-20261211; the 21-resource CloudFormation source, scripts, and operational changes remain unmerged on this branch.
+- The GitHub Sponsors mapping and current community/support documentation have been synchronized to main; this did not merge the AWS implementation.
+- GitHub Actions runs automatically triggered by main-branch documentation commits have failed without exposing workflow steps or job logs. The owner-reported unpaid-billing restriction remains a suspected blocker, not a root cause confirmed in retrieved run data. No pull request has been opened for the AWS source work.
 
 ## Current implementation on the work branch
 
@@ -41,7 +41,7 @@
 
 ## Current-source validation
 
-**Source revision tested:** `c45fe418c75c09e21284e3750059eda269cad080`. All commits after this source snapshot on the current work branch change only documentation or evidence files; the CloudFormation template, scripts, and tests remain unchanged and match the tested source revision.
+**Exact fresh-clone revision tested:** e560c471ac8ba4ed428bd11f42b57253c941dc38. The CloudFormation template, scripts, and tests at this commit are identical to their source revision at c45fe418c75c09e21284e3750059eda269cad080; subsequent commits on this branch have changed only documentation and evidence.
 
 Checks executed on the Phamous Windows workstation on December 11, 2026:
 
@@ -56,13 +56,13 @@ Checks executed on the Phamous Windows workstation on December 11, 2026:
 | ShellCheck | **NOT RUN** | Pinned v0.11.0 temporary archive download did not complete at the expected size/checksum; the partial file was deleted. |
 | cfn-lint | **NOT RUN** | Temporary uvx attempt for pinned v1.62.0 stalled during package resolution; runner and cache were removed. |
 
-**Environment qualification:** these are real local test executions, but they were performed on Windows using Git for Windows Bash and Python 3.14.7. The workstation's WSL launcher cannot mount its missing Ubuntu virtual disk. Do not label these results as an Ubuntu/Linux-runner pass. The clean Linux verification gate remains open.
+**Environment qualification:** these are real local test executions, performed on Windows using Git for Windows Bash and Python 3.14.7. Ubuntu-24.04 and Ubuntu are registered WSL distributions, but neither has produced a usable Linux shell; the Ubuntu-24.04 LocalState folder has no visible rootfs content and WSL commands did not return. Do not label these results as an Ubuntu/Linux-runner pass. Clean Linux verification remains open.
 
-The raw command summary, tool versions, exit codes, environment qualification, and limits are recorded in [the dated local validation evidence](../evidence/local-validation-20261211T0754Z.md).
+The original validation record is in evidence/local-validation-20261211T0754Z.md. The fresh-clone repeat run, exact command transcript, exit code, and SHA-256 are in evidence/local-validation-20261211T0839Z.md and evidence/local-validation-20261211T0839Z.log.
 
 ## Continuous integration
 
-The latest observed GitHub Actions run is [run 47428124161](https://github.com/bonaventuresimeon/001-build-your-first-aws-cloud-environment/actions/runs/47428124161), against `main` commit `c66f60383a8ec1833c40169bb8c1034bec8e228a`. It concluded `failure` before a runner was assigned (`runner_id=0`, no workflow steps reported). The repository owner has reported an unpaid-billing restriction affecting Actions. The current work branch has not been pushed to `main`, a pull request has not been opened, and no new hosted workflow run has been triggered.
+The latest observed GitHub Actions run is [run 48747557406](https://github.com/bonaventuresimeon/001-build-your-first-aws-cloud-environment/actions/runs/48747557406), created December 11, 2026 at 08:44 UTC against main commit 97fbb7776c6cd88007605f786a65856cdad68150. Its Linux and CloudFormation validation job concluded failure; the Jobs API returned an empty steps array, and the job-log endpoint returned no downloadable log. GitHub did not expose a root-cause message in the retrieved job data. The repository owner previously reported an unpaid-billing restriction affecting Actions, which remains an unresolved suspected blocker. The active development work branch has not been merged, and no PR has been opened for the source changes.
 
 ## Remaining acceptance gates
 
@@ -83,14 +83,14 @@ The latest observed GitHub Actions run is [run 47428124161](https://github.com/b
 - The repository contains category-form files for General, Ideas, Q&A, and Show and tell. No auto-generated welcome post or announcement was published.
 - The repository-level GitHub Sponsorships feature checkbox is **On**.
 - `SUPPORT.md` contains the maintainer's Skrill recipient email, `biwunor@gmail.com`. Skrill's official help confirms a personal wallet can receive a Skrill-to-Skrill transfer using the registered email address or phone number.
-- Two signed-in Skrill tabs were inspected in Firefox; both were on account-settings pages. No public, account-specific Skrill HTTPS payment/profile URL was found.
-- GitHub requires custom values in `.github/FUNDING.yml` to be complete HTTP(S) URLs. A `mailto:` value is not a valid custom funding link. The invalid file has been removed on this work branch; it remains on `main` until the work branch can be merged.
-- The public GitHub Sponsors profile route redirected to the signup flow. The maintainer's personal Sponsors application, 2FA, payout/bank information, tax form, and GitHub approval have not been verified; no active GitHub Sponsors profile URL is advertised.
-- The Sponsor button's direct Skrill link remains pending a verified public HTTPS URL.
+- Firefox showed the GitHub Sponsors dashboard confirmation: **Your GitHub Sponsors profile was approved and is now public.** The profile route is https://github.com/sponsors/bonaventuresimeon; the page displayed the profile heading and introduction. Screenshots and SHA-256 hashes are preserved in evidence/screenshots/ and evidence/github-community-verification-20261211.md.
+- The default-branch .github/FUNDING.yml now contains github: bonaventuresimeon, replacing the invalid mailto: custom funding entry. GitHub's Sponsor button now maps to the approved profile on main.
+- GitHub Sponsors approval and publication are verified in Firefox on December 11, 2026. The signed-in dashboard displayed: Your GitHub Sponsors profile was approved and is now public. Public profile URL: https://github.com/sponsors/bonaventuresimeon. The owner profile and checkout preview pages rendered. The checkout preview displayed a selected $1,000/month tier; no payment was submitted. A separate private-window attempt remained blank, so anonymous third-party rendering/payment is not claimed.
+- Skrill remains available as a manual Skrill-to-Skrill transfer method via the registered email in SUPPORT.md; there is no verified public Skrill HTTPS checkout URL, so it is not advertised as a custom funding link.
 
 ## Execution and safety boundary
 
-No AWS credentials were used for this branch work. No AWS API planning, CloudFormation change set, stack creation, EC2 launch, resource modification, resource deletion, or billable cloud usage was initiated. The optional web server is only code in the template and remains disabled by default.
+An actual AWS CLI identity check was attempted with aws sts get-caller-identity and returned NoCredentials (exit code 253); AWS CLI had no profile, access key, secret key, or Region configured. No AWS credentials were used for this branch work. No AWS API planning, CloudFormation change set, stack creation, EC2 launch, resource modification, resource deletion, or billable cloud usage was initiated. The optional web server is only code in the template and remains disabled by default.
 
 ## Release decision
 

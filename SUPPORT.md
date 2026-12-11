@@ -16,13 +16,13 @@ Skrill's official help guidance says a personal Skrill user can receive a Skrill
 
 Before confirming a transfer, the sender must independently verify that the recipient shown in Skrill is the intended project maintainer. Do not send passwords, one-time codes, account login details, or PINs.
 
-**Public Skrill payment/profile URL:** not yet verified. The recipient email can be used for Skrill-to-Skrill transfers, but it is not itself a public checkout URL. A verified HTTPS Skrill profile or payment URL will be added to `.github/FUNDING.yml` when the maintainer provides it. Until then, this page records the recipient contact without presenting an invalid Sponsor button link.
+**Public Skrill payment/profile URL:** not verified. The recipient email can be used for Skrill-to-Skrill transfers, but it is not itself a public checkout URL and is not listed as a GitHub funding destination.
 
 ## GitHub Sponsors
 
-GitHub Sponsors is a separate funding service. It is not a Skrill payment method and does not pay out to a Skrill email address. The maintainer must complete GitHub's application, profile, two-factor authentication, payout and tax steps, and receive GitHub approval before a GitHub Sponsors profile can accept sponsorships.
+GitHub Sponsors is a separate funding service. It is not a Skrill payment method and does not pay out to a Skrill email address. On December 11, 2026, the maintainer's signed-in GitHub Sponsors dashboard displayed: **Your GitHub Sponsors profile was approved and is now public.** The public profile is [github.com/sponsors/bonaventuresimeon](https://github.com/sponsors/bonaventuresimeon).
 
-GitHub currently lists Nigeria among the supported regions for sponsored developers. Eligibility is not the same as approval; the maintainer's profile must still be completed and approved. See [GitHub Sponsors eligibility](https://docs.github.com/en/sponsors/getting-started-with-github-sponsors/about-github-sponsors) and [personal account setup](https://docs.github.com/en/sponsors/receiving-sponsorships-through-github-sponsors/setting-up-github-sponsors-for-your-personal-account).
+The repository-level Sponsorships feature is on. The default-branch .github/FUNDING.yml now maps to github: bonaventuresimeon, so the repository Sponsor button points to the approved profile. See [GitHub Sponsor button configuration](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository).
 
 ## How contributions are used
 

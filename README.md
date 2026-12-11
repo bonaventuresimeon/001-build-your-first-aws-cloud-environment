@@ -292,7 +292,7 @@ See the [release acceptance criteria](docs/acceptance-criteria.md), [QA report](
 
 **GitHub Discussions is enabled.** The repository has Announcements, General, Ideas, Polls, Q&A, and Show and tell categories. The category forms and moderation guidance are documented in [Community and Sponsorship Setup](docs/community-and-sponsorship.md).
 
-The repository's GitHub Sponsorships feature is enabled. See [SUPPORT.md](SUPPORT.md) for technical support and direct Skrill instructions. Skrill-to-Skrill transfers can be sent to the maintainer's registered recipient email, `biwunor@gmail.com`; this is not a public checkout URL. GitHub's own funding-file rules require a complete HTTP(S) URL for custom links, so the Sponsor button's custom Skrill link remains pending a verified public payment/profile URL. GitHub Sponsors is separate from Skrill and will only be advertised under a username after the maintainer's profile is approved.
+The repository Sponsorships feature is enabled, and the maintainer's **GitHub Sponsors profile has been approved and is public**: [github.com/sponsors/bonaventuresimeon](https://github.com/sponsors/bonaventuresimeon). The default-branch .github/FUNDING.yml now maps the repository Sponsor button to github: bonaventuresimeon. See [SUPPORT.md](SUPPORT.md) for the separate Skrill-to-Skrill transfer method. The Skrill recipient email, biwunor@gmail.com, is not a public checkout URL and is not listed as a custom funding link.
 
 ## Delivery status
 

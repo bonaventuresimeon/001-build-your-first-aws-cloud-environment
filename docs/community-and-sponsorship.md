@@ -36,11 +36,11 @@ GitHub lets maintainers manage category formats and descriptions in the Discussi
 
 Skrill's official support guidance confirms that a personal account can receive a Skrill-to-Skrill transfer using its registered email address or phone number. A sender starts the transfer from Skrill's Transfer area, selects Skrill-to-Skrill, enters the recipient email and amount, checks the summary, and confirms. See [receiving money through Skrill](https://www.skrill.com/en/support/question/89/how-do-i-receive-money-using-skrill/) and [sending Skrill-to-Skrill by email](https://www.skrill.com/en/support/question/104/how-can-i-send-money-to-e-mail-skrill-to-skrill/).
 
-A public Skrill profile/payment URL has not yet been verified from the maintainer's active account. The email is a valid recipient identifier for a Skrill-to-Skrill transfer, but it is not a public HTTPS checkout link.
+A public Skrill profile/payment URL has not been verified from the maintainer's active account. The email is a valid recipient identifier for a Skrill-to-Skrill transfer, but it is not a public HTTPS checkout link. It is not used as a GitHub funding destination.
 
-GitHub requires custom entries in `.github/FUNDING.yml` to be complete HTTP or HTTPS URLs. A `mailto:` value is not an acceptable custom funding URL. The invalid interim file has therefore been removed on the Project 001 work branch pending a verified Skrill URL. See [GitHub's Sponsor button requirements](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository).
+The maintainer's GitHub Sponsors dashboard showed **Your GitHub Sponsors profile was approved and is now public** on December 11, 2026. Public profile: [github.com/sponsors/bonaventuresimeon](https://github.com/sponsors/bonaventuresimeon). The default-branch .github/FUNDING.yml now contains github: bonaventuresimeon, connecting the repository Sponsor button to the approved profile. See [GitHub's Sponsor button requirements](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository).
 
-GitHub Sponsors is separate from Skrill. Nigeria is on the supported-region list, but a maintainer must complete the GitHub Sponsors profile, enable two-factor authentication, submit bank and tax information, and receive approval before advertising a GitHub Sponsors profile. See [Sponsors eligibility](https://docs.github.com/en/sponsors/getting-started-with-github-sponsors/about-github-sponsors) and [personal account setup](https://docs.github.com/en/sponsors/receiving-sponsorships-through-github-sponsors/setting-up-github-sponsors-for-your-personal-account).
+GitHub Sponsors is separate from Skrill. The maintainer profile has been approved and is public. No account payout or tax details are published in this repository. See [Sponsors eligibility](https://docs.github.com/en/sponsors/getting-started-with-github-sponsors/about-github-sponsors) and [personal account setup](https://docs.github.com/en/sponsors/receiving-sponsorships-through-github-sponsors/setting-up-github-sponsors-for-your-personal-account).
 
 ## Rollout status
 
@@ -50,7 +50,7 @@ GitHub Sponsors is separate from Skrill. Nigeria is on the supported-region list
 - [x] Moderation and security guidance documented.
 - [x] Skrill recipient email recorded in `SUPPORT.md` with the official Skrill-to-Skrill transfer method.
 - [x] GitHub Sponsorships repository feature is enabled.
-- [x] Invalid `mailto:` custom URL removed from the Project 001 work branch; GitHub requires full HTTP(S) custom funding URLs.
-- [ ] Obtain and verify a public Skrill HTTPS payment/profile URL before adding a custom funding URL to the default branch.
-- [ ] Confirm the maintainer's GitHub Sponsors application, bank payout details, tax form, and approval before listing a GitHub Sponsors username.
-- [ ] Merge the corrected sponsorship configuration from the work branch after the CI billing restriction is resolved.
+- [x] Invalid mailto custom URL replaced on main with the approved github: bonaventuresimeon Sponsors mapping.
+- [x] Verify the GitHub Sponsors profile approval and public profile URL in Firefox.
+- [x] Verify GitHub Sponsors profile approval in the signed-in dashboard; the approved username is listed in the default-branch funding file.
+- [x] Commit the approved GitHub Sponsors mapping to the default branch; verified December 11, 2026.

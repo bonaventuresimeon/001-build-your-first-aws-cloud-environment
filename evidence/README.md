@@ -4,7 +4,17 @@ This directory contains genuine execution records for the AWS Network Foundation
 
 ## Current local evidence
 
+- [local-validation-20261211T0839Z.md](local-validation-20261211T0839Z.md) and [local-validation-20261211T0839Z.log](local-validation-20261211T0839Z.log) record the fresh-clone repeat run on commit e560c471, including command output and exit code 0.
+
 - [`local-validation-20261211T0754Z.md`](local-validation-20261211T0754Z.md) records the current work-branch JSON parse, structural validator, 14/14 Node tests, seven-file Git Bash syntax check, and both fake-AWS safety suites. It clearly identifies the Windows/Git Bash environment and remaining Linux, ShellCheck, cfn-lint, hosted CI, and AWS gates.
+
+## GitHub community and sponsorship evidence
+
+- [github-community-verification-20261211.md](github-community-verification-20261211.md) records the signed-in GitHub Sponsors approval notice, public profile route, repository Discussions state, default-branch funding mapping, and known limitations.
+- [screenshots/20261211-github-sponsors-approval-dashboard.png](screenshots/20261211-github-sponsors-approval-dashboard.png) is the actual Firefox capture showing the approved-and-public dashboard message.
+- [screenshots/20261211-github-sponsors-profile-preview.png](screenshots/20261211-github-sponsors-profile-preview.png) is the owner preview of the public profile.
+- [screenshots/20261211-github-sponsors-checkout-preview.png](screenshots/20261211-github-sponsors-checkout-preview.png) is an owner checkout preview, not a payment receipt; no payment was submitted.
+- These community screenshots do not count as AWS live-lab evidence.
 
 ## Required evidence before final acceptance
 
