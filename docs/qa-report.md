@@ -7,7 +7,7 @@
 ## Repository and revision status
 
 - Default branch: `main`, last verified at `c66f60383a8ec1833c40169bb8c1034bec8e228a`.
-- Active development branch: `work/001-first-aws-environment-20261211`.
+- Active development branch: `work/001-first-aws-environment-20261211`, current QA-report commit `66d43849c91b7a7f3122c2a337717d285ffaf5dd`.
 - All current AWS source changes described below are on the work branch only. They have not been merged into `main`.
 - GitHub Actions is currently blocked by the unpaid-billing restriction reported by the repository owner. No additional Actions run has been deliberately triggered, and no pull request has been opened.
 
@@ -43,7 +43,7 @@
 
 **Current work-branch source has not yet completed an end-to-end local test run or hosted CI.** The following results must not be confused with validation of the new optional EC2 implementation:
 
-- An earlier source baseline on `main` (commit `c527f7983bbd9dc56503fb27f7a4769bebeb6004` was not used; the previously recorded baseline was `c527f7983bbd9dc56503fb27f7a4769bebeb6004` only if verified) had local Bash parsing, structural validator, 10 Node tests, and CloudFormation JSON parsing reported as passing. Those results predate the current optional workload and do not certify this work branch.
+- An earlier source baseline on `main` at commit `c527f7983bbd9dc56503fb80a5bd85e99c03f498` had local Bash syntax parsing, the structural validator, 10 Node architecture tests, and CloudFormation JSON parsing reported as passing. Those results predate the optional workload and do not certify this work branch.
 - During the current branch review, the CloudFormation template was parsed as JSON and its 21 resource declarations (17 base + 4 conditional) were inspected. This is not a successful test-run record.
 - The GitHub repository's Actions workflow is designed to run on pushes to `main` and pull requests targeting `main`. It is not currently available because of the billing restriction. No run has been rerun.
 
