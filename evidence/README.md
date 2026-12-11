@@ -2,6 +2,10 @@
 
 This directory contains genuine execution records for the AWS Network Foundation release. Evidence must be tied to a commit and execution date and must describe the environment where the command actually ran.
 
+## Current local evidence
+
+- [`local-validation-20261211T0754Z.md`](local-validation-20261211T0754Z.md) records the current work-branch JSON parse, structural validator, 14/14 Node tests, seven-file Git Bash syntax check, and both fake-AWS safety suites. It clearly identifies the Windows/Git Bash environment and remaining Linux, ShellCheck, cfn-lint, hosted CI, and AWS gates.
+
 ## Required evidence before final acceptance
 
 - Linux distribution and tool versions.
