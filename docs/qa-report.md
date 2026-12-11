@@ -38,7 +38,7 @@ The beginner sequence and official AWS learning references are documented in [Fi
 
 ## Current validation status
 
-**GitHub main commit reviewed:** `c527f7983bbd9dc56503fb80a5bd85e99c03f498`.
+**GitHub main commit reviewed:** `c66f60383a8ec1833c40169bb8c1034bec8e228a` (community package added to `main`; latest Project 001 AWS source validation previously executed on the unchanged implementation baseline).
 
 Checks executed against the current source on the Phamous Windows workstation:
 
@@ -79,14 +79,16 @@ Earlier hosted runs, including run ID 47409968488, failed before usable executab
 
 ## Community and sponsorship configuration
 
-Community files are prepared on branch `community/discussions-sponsorship-20261204` and are not yet merged into the default branch.
+- Discussion forms are committed to `main` for General, Ideas, Q&A, and Show and Tell. The Announcements category is recommended for maintainer-only posts.
+- The category plan and moderation guidance are documented in `docs/community-and-sponsorship.md`.
+- GitHub currently reports `has_discussions: false`; an administrator still needs to enable the feature in repository Settings and create/verify the categories.
+- `SUPPORT.md` records the maintainer's Skrill recipient email, `biwunor@gmail.com`. Skrill's official guidance confirms that a registered email address can receive Skrill-to-Skrill transfers.
+- The interim `.github/FUNDING.yml` containing a `mailto:` custom URL is removed on the Project 001 work branch because GitHub's Sponsor button requires a complete HTTP or HTTPS URL. No public Skrill payment URL has been verified yet; the Funding button must remain pending.
+- GitHub Sponsors approval, payout details, and tax setup are not verified. No GitHub Sponsors profile is advertised as active.
 
-- Discussion forms prepared: General, Ideas, Q&A, and Show and Tell.
-- Recommended category plan and moderation guidance are documented in `docs/community-and-sponsorship.md`.
-- Repository setting currently reads `has_discussions: false`; a repository administrator must enable Discussions in Settings before categories and forms are active.
-- `SUPPORT.md` records the interim Skrill contact email supplied by the maintainer.
-- `.github/FUNDING.yml` uses a `mailto:` contact route only; it is not a Skrill payment/checkout URL. The public Skrill URL remains pending.
-- GitHub Sponsors profile approval and payout/tax setup are not confirmed. No live GitHub Sponsors profile is advertised.
+## Work branch and continuation
+
+Further Project 001 changes are being prepared on `work/001-first-aws-environment-20261211`, based on the verified `main` commit. This avoids pushing additional development work to the CI-triggering default branch while the Actions billing restriction remains unresolved. The work branch removes the unsupported mailto-based Funding file and corrects the sponsorship wording; the changes are not yet merged.
 
 ## Execution boundary
 
