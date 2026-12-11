@@ -39,7 +39,7 @@ The Skrill recipient email, biwunor@gmail.com, remains a manual Skrill-to-Skrill
 ## Rollout status
 
 - [x] Skrill contact email recorded with clear interim-link behavior.
-- [x] GitHub FUNDING.yml prepared with a mailto contact, not an invented payment URL.
+- [x] Default-branch GitHub FUNDING.yml points to the approved GitHub Sponsors profile.
 - [x] Discussion category design and guidelines documented.
 - [x] Discussion category forms prepared for General, Ideas, Q&A, and Show and tell.
 - [x] Enable and verify the repository Discussions feature.
