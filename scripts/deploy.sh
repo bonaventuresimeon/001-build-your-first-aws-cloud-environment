@@ -28,6 +28,7 @@ Execute the exact reviewed CREATE change set:
     --acknowledge-potential-charges
 
 --plan creates a change set but does not create or update infrastructure.
+--with-web-server is valid only with --plan and adds an optional EC2 web server.
 --execute only executes a previously created and inspected CREATE change set.
 USAGE
 }
@@ -38,6 +39,7 @@ REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-}}"
 PLAN="false"
 EXECUTE="false"
 ACKNOWLEDGE="false"
+WITH_WEB_SERVER="false"
 EXPECTED_ACCOUNT_ID=""
 CHANGE_SET_ARN=""
 CONFIRM_CHANGE_SET_ARN=""
@@ -50,6 +52,7 @@ while (($#)); do
     --plan) PLAN="true"; shift ;;
     --execute) EXECUTE="true"; shift ;;
     --acknowledge-potential-charges) ACKNOWLEDGE="true"; shift ;;
+    --with-web-server) WITH_WEB_SERVER="true"; shift ;;
     --expected-account-id) EXPECTED_ACCOUNT_ID="${2:?Missing value for --expected-account-id}"; shift 2 ;;
     --change-set-arn) CHANGE_SET_ARN="${2:?Missing value for --change-set-arn}"; shift 2 ;;
     --confirm-change-set-arn) CONFIRM_CHANGE_SET_ARN="${2:?Missing value for --confirm-change-set-arn}"; shift 2 ;;
@@ -70,7 +73,11 @@ done
 
 # PLAN MODE: discover account-visible Availability Zones, validate with AWS,
   # and create a change set without executing resource changes.
-  if [[ "$PLAN" == "true" ]]; then
+  if [[ "$WITH_WEB_SERVER" == "true" && "$PLAN" != "true" ]]; then
+  echo "ERROR: --with-web-server is a planning option; use it with --plan, then review the change set." >&2
+  exit 2
+fi
+if [[ "$PLAN" == "true" ]]; then
   [[ -z "$CHANGE_SET_ARN" && -z "$CONFIRM_CHANGE_SET_ARN" ]] || {
     echo "ERROR: do not pass change-set ARN arguments with --plan." >&2
     exit 2
@@ -109,7 +116,15 @@ node "$ROOT_DIR/scripts/validate-template.mjs"
 echo "AWS network foundation release configuration"
 echo "  Stack: $STACK_NAME"
 echo "  Region: $REGION"
-echo "  Compute resources: none"
+if [[ "$WITH_WEB_SERVER" == "true" ]]; then
+  echo "  Optional compute: one Amazon Linux 2023 EC2 web server (enabled for this plan)"
+  echo "  Administration: Systems Manager Session Manager; no inbound SSH"
+  echo "  Public web access: HTTP port 80"
+  echo "  Potential costs: EC2, encrypted EBS root volume, and public IPv4 usage"
+else
+  echo "  Compute resources: disabled (default)"
+  echo "  Optional web server: not included in this plan"
+fi
 echo "  NAT Gateway: none"
 echo "  Load balancers: none"
 echo "  Paid interface endpoints: none"
@@ -164,11 +179,17 @@ for zone in zones:
     --template-body "file://$TEMPLATE" \
     --region "$REGION"
 
+  PARAMETER_OVERRIDES=("AvailabilityZoneA=$AZ_A" "AvailabilityZoneB=$AZ_B")
+  if [[ "$WITH_WEB_SERVER" == "true" ]]; then
+    PARAMETER_OVERRIDES+=("EnableWebServer=true")
+  fi
+
   aws cloudformation deploy \
     --template-file "$TEMPLATE" \
     --stack-name "$STACK_NAME" \
     --region "$REGION" \
-    --parameter-overrides "AvailabilityZoneA=$AZ_A" "AvailabilityZoneB=$AZ_B" \
+    --capabilities CAPABILITY_IAM \
+    --parameter-overrides "${PARAMETER_OVERRIDES[@]}" \
     --no-execute-changeset \
     --tags PortfolioId=001 PortfolioSequence=001 ReleaseId=aws-network-foundation-001 ManagedBy=CloudFormation Environment=foundation
 
@@ -254,7 +275,7 @@ for key, value in {
     if tags.get(key) != value:
         raise SystemExit("ERROR: change set is missing the required " + key + " ownership tag")
 
-expected = {
+expected_base = {
     "VPC": "AWS::EC2::VPC",
     "PublicSubnetAzA": "AWS::EC2::Subnet",
     "PublicSubnetAzB": "AWS::EC2::Subnet",
@@ -273,6 +294,12 @@ expected = {
     "PrivateS3Endpoint": "AWS::EC2::VPCEndpoint",
     "WorkloadSecurityGroup": "AWS::EC2::SecurityGroup"
 }
+expected_web = {
+    "WebServerSecurityGroup": "AWS::EC2::SecurityGroup",
+    "WebServerRole": "AWS::IAM::Role",
+    "WebServerInstanceProfile": "AWS::IAM::InstanceProfile",
+    "WebServerInstance": "AWS::EC2::Instance"
+}
 changes = change_set.get("Changes", [])
 actual = {}
 for change in changes:
@@ -283,8 +310,12 @@ for change in changes:
     if not logical_id or logical_id in actual:
         raise SystemExit("ERROR: missing or duplicate logical resource ID in change set")
     actual[logical_id] = item
-if set(actual) != set(expected):
-    raise SystemExit("ERROR: change set resource set differs from the approved network foundation")
+actual_names = set(actual)
+base_names = set(expected_base)
+web_names = set(expected_web)
+if actual_names not in (base_names, base_names | web_names):
+    raise SystemExit("ERROR: change set must contain exactly the 17-resource network base, optionally plus all 4 web-server resources")
+expected = expected_base | (expected_web if actual_names == base_names | web_names else {})
 for logical_id, resource_type in expected.items():
     item = actual[logical_id]
     if item.get("ResourceType") != resource_type:
@@ -298,11 +329,20 @@ parameters = {item.get("ParameterKey"): item.get("ParameterValue") for item in c
 az_a, az_b = parameters.get("AvailabilityZoneA"), parameters.get("AvailabilityZoneB")
 if not az_a or not az_b or az_a == az_b:
     raise SystemExit("ERROR: change set does not contain two distinct Availability Zone parameters")
+enable_web_server = parameters.get("EnableWebServer", "false").lower()
+if enable_web_server not in ("true", "false"):
+    raise SystemExit("ERROR: EnableWebServer parameter is not true or false")
+if (enable_web_server == "true") != (actual_names == base_names | web_names):
+    raise SystemExit("ERROR: optional web server parameter does not match the four conditional resource changes")
+if enable_web_server == "true" and parameters.get("WebServerInstanceType", "t3.micro") not in ("t3.micro", "t3.small"):
+    raise SystemExit("ERROR: optional web server instance type is outside the approved low-cost allowlist")
 
 print("CREATE")
 ' "$STACK_NAME" "$EXPECTED_ACCOUNT_ID" "$REGION" "$CHANGE_SET_ARN" <<<"$CHANGE_SET_JSON")"
 
-echo "The change set passed structural execution checks for the approved 17-resource, two-AZ network foundation."
+if [[ "$CHANGE_SET_TYPE" == "CREATE" ]]; then
+  echo "The change set passed structural execution checks for the two-AZ base environment and any explicitly approved optional web-server resources."
+fi
 echo "Review its ARN and resource actions before authorizing it:"
 echo "$CHANGE_SET_ARN"
 # Require a second, interactive confirmation of the complete ARN before the destructive boundary.

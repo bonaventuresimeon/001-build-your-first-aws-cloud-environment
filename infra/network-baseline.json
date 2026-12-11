@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "Portfolio 001: two-Availability-Zone AWS VPC foundation with public and isolated private subnets, private S3 access, and a deny-all workload security group. No compute or paid network appliances are provisioned.",
+  "Description": "Portfolio 001: first AWS environment with a two-AZ VPC foundation and an optional, cost-bearing Amazon Linux web server managed through Systems Manager Session Manager. The web server is disabled by default.",
   "Resources": {
     "VPC": {
       "Type": "AWS::EC2::VPC",
@@ -447,6 +447,204 @@
           }
         ]
       }
+    },
+    "WebServerSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Condition": "CreateWebServer",
+      "Properties": {
+        "GroupDescription": "Optional Project 001 demo web server. HTTP 80 is public for the demonstration; no inbound SSH is allowed. Outbound HTTPS 443 supports SSM Agent and package access.",
+        "VpcId": {
+          "Ref": "VPC"
+        },
+        "SecurityGroupIngress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 80,
+            "ToPort": 80,
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Public HTTP access to the beginner demonstration page."
+          }
+        ],
+        "SecurityGroupEgress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 443,
+            "ToPort": 443,
+            "CidrIp": "0.0.0.0/0",
+            "Description": "Outbound HTTPS for Systems Manager Session Manager and operating-system package access."
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "portfolio-001-web-server-sg"
+          },
+          {
+            "Key": "PortfolioSequence",
+            "Value": "001"
+          },
+          {
+            "Key": "ManagedBy",
+            "Value": "portfolio-automation"
+          },
+          {
+            "Key": "PortfolioId",
+            "Value": "001"
+          },
+          {
+            "Key": "ReleaseId",
+            "Value": "aws-network-foundation-001"
+          },
+          {
+            "Key": "Component",
+            "Value": "optional-web-server"
+          }
+        ]
+      }
+    },
+    "WebServerRole": {
+      "Type": "AWS::IAM::Role",
+      "Condition": "CreateWebServer",
+      "Properties": {
+        "Path": "/",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ec2.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "portfolio-001-web-server-role"
+          },
+          {
+            "Key": "PortfolioSequence",
+            "Value": "001"
+          },
+          {
+            "Key": "ManagedBy",
+            "Value": "portfolio-automation"
+          },
+          {
+            "Key": "PortfolioId",
+            "Value": "001"
+          },
+          {
+            "Key": "ReleaseId",
+            "Value": "aws-network-foundation-001"
+          },
+          {
+            "Key": "Component",
+            "Value": "optional-web-server"
+          }
+        ]
+      }
+    },
+    "WebServerInstanceProfile": {
+      "Type": "AWS::IAM::InstanceProfile",
+      "Condition": "CreateWebServer",
+      "Properties": {
+        "Path": "/",
+        "Roles": [
+          {
+            "Ref": "WebServerRole"
+          }
+        ]
+      }
+    },
+    "WebServerInstance": {
+      "Type": "AWS::EC2::Instance",
+      "Condition": "CreateWebServer",
+      "Properties": {
+        "ImageId": {
+          "Ref": "AmazonLinux2023AmiId"
+        },
+        "InstanceType": {
+          "Ref": "WebServerInstanceType"
+        },
+        "IamInstanceProfile": {
+          "Ref": "WebServerInstanceProfile"
+        },
+        "NetworkInterfaces": [
+          {
+            "DeviceIndex": "0",
+            "AssociatePublicIpAddress": true,
+            "SubnetId": {
+              "Ref": "PublicSubnetAzA"
+            },
+            "GroupSet": [
+              {
+                "Ref": "WebServerSecurityGroup"
+              }
+            ]
+          }
+        ],
+        "MetadataOptions": {
+          "HttpEndpoint": "enabled",
+          "HttpTokens": "required",
+          "HttpPutResponseHopLimit": 1,
+          "InstanceMetadataTags": "disabled"
+        },
+        "CreditSpecification": {
+          "CpuCredits": "standard"
+        },
+        "Monitoring": false,
+        "BlockDeviceMappings": [
+          {
+            "DeviceName": "/dev/xvda",
+            "Ebs": {
+              "VolumeSize": 8,
+              "VolumeType": "gp3",
+              "Encrypted": true,
+              "DeleteOnTermination": true
+            }
+          }
+        ],
+        "UserData": {
+          "Fn::Base64": {
+            "Fn::Sub": "#!/bin/bash\nset -euxo pipefail\ndnf install -y httpd\ncat > /var/www/html/index.html <<'HTML'\n<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Project 001 - Your First AWS Environment</title>\n</head>\n<body>\n  <main>\n    <h1>Welcome to your first AWS environment</h1>\n    <p>This Amazon Linux web server was provisioned by AWS CloudFormation in Project 001.</p>\n    <p>Its instance management channel uses AWS Systems Manager Session Manager; inbound SSH is not enabled.</p>\n    <p>VPC: ${VPC}</p>\n    <p>CloudFormation stack: ${AWS::StackName}</p>\n  </main>\n</body>\n</html>\nHTML\nsystemctl enable --now amazon-ssm-agent\nsystemctl enable httpd\nsystemctl start httpd\n"
+          }
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "portfolio-001-web-server"
+          },
+          {
+            "Key": "PortfolioSequence",
+            "Value": "001"
+          },
+          {
+            "Key": "ManagedBy",
+            "Value": "portfolio-automation"
+          },
+          {
+            "Key": "PortfolioId",
+            "Value": "001"
+          },
+          {
+            "Key": "ReleaseId",
+            "Value": "aws-network-foundation-001"
+          },
+          {
+            "Key": "Component",
+            "Value": "optional-web-server"
+          }
+        ],
+        "PropagateTagsToVolumeOnCreation": true
+      }
     }
   },
   "Outputs": {
@@ -509,6 +707,30 @@
       "Value": {
         "Ref": "WorkloadSecurityGroup"
       }
+    },
+    "WebServerInstanceId": {
+      "Condition": "CreateWebServer",
+      "Description": "EC2 instance ID for the optional web server. Empty when EnableWebServer=false.",
+      "Value": {
+        "Ref": "WebServerInstance"
+      }
+    },
+    "WebServerPublicIp": {
+      "Condition": "CreateWebServer",
+      "Description": "Public IPv4 address of the optional demo web server. This address can incur hourly charges.",
+      "Value": {
+        "Fn::GetAtt": [
+          "WebServerInstance",
+          "PublicIp"
+        ]
+      }
+    },
+    "WebServerURL": {
+      "Condition": "CreateWebServer",
+      "Description": "HTTP URL for the optional demo page. HTTP is for demonstration only; do not submit sensitive information.",
+      "Value": {
+        "Fn::Sub": "http://${WebServerInstance.PublicIp}"
+      }
     }
   },
   "Parameters": {
@@ -519,6 +741,29 @@
     "AvailabilityZoneB": {
       "Type": "AWS::EC2::AvailabilityZone::Name",
       "Description": "Second, distinct available Availability Zone selected for this deployment."
+    },
+    "EnableWebServer": {
+      "Type": "String",
+      "Default": "false",
+      "AllowedValues": [
+        "true",
+        "false"
+      ],
+      "Description": "Set to true only when you explicitly approve the EC2 instance and public IPv4 usage charges. Default false creates network resources only."
+    },
+    "WebServerInstanceType": {
+      "Type": "String",
+      "Default": "t3.micro",
+      "AllowedValues": [
+        "t3.micro",
+        "t3.small"
+      ],
+      "Description": "EC2 burstable instance size used only when EnableWebServer=true. Check current regional pricing and account eligibility first."
+    },
+    "AmazonLinux2023AmiId": {
+      "Type": "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>",
+      "Default": "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64",
+      "Description": "AWS public Systems Manager parameter for the current regional Amazon Linux 2023 x86_64 AMI."
     }
   },
   "Rules": {
@@ -546,8 +791,8 @@
   },
   "Metadata": {
     "PortfolioDocumentation": {
-      "Purpose": "Provision the low-cost AWS network foundation consumed by later application services.",
-      "WhyThisTemplateExists": "Define VPC, subnet, routing, private S3 access, and default-deny network boundaries as version-controlled infrastructure rather than relying on manual console steps.",
+      "Purpose": "Provision a beginner's first AWS environment: a secure two-AZ network foundation plus an optional, explicitly enabled Linux web server.",
+      "WhyThisTemplateExists": "Define the AWS network foundation as repeatable infrastructure and optionally demonstrate a live EC2 workload managed without inbound SSH.",
       "HowToRead": "The ResourcePurpose map explains each CloudFormation logical resource ID. For plain-language explanations of each property, execution order, risks, and verification commands, read docs/implementation-guide.md.",
       "ResourcePurpose": {
         "VPC": {
@@ -617,15 +862,43 @@
         "WorkloadSecurityGroup": {
           "purpose": "Creates an application security group with no ingress or egress rules.",
           "reason": "Establishes a deny-all starting point; a consuming service must add only the narrowly scoped traffic it requires."
+        },
+        "WebServerSecurityGroup": {
+          "purpose": "Creates a narrowly configured security group for the optional public demo web server.",
+          "reason": "Allows inbound HTTP only and outbound HTTPS only; it does not open SSH or unrestricted egress."
+        },
+        "WebServerRole": {
+          "purpose": "Creates the EC2 instance role for Systems Manager management.",
+          "reason": "Attaches the AWS-managed AmazonSSMManagedInstanceCore policy so an authorized operator can use Session Manager without inbound SSH."
+        },
+        "WebServerInstanceProfile": {
+          "purpose": "Makes the Systems Manager role available to the EC2 web server.",
+          "reason": "EC2 instances receive role credentials through an instance profile rather than embedded access keys."
+        },
+        "WebServerInstance": {
+          "purpose": "Creates one optional Amazon Linux 2023 demonstration web server in the first public-routing subnet.",
+          "reason": "Gives a beginner a real workload to reach over HTTP while administering the instance through outbound Systems Manager sessions, with IMDSv2 required and an encrypted, delete-on-termination root volume."
         }
       },
       "ArchitectureLimits": [
-        "This template provisions network resources only; it does not deploy compute or an application.",
-        "The public subnets are public-routing subnets but do not automatically assign public IPv4 addresses.",
+        "The VPC, subnets, route tables, S3 gateway endpoint and deny-all workload group are always provisioned when the stack is created.",
+        "The optional web server is disabled by default; enabling it creates one EC2 instance, a public IPv4 address, a web security group, an IAM role and an instance profile.",
+        "The optional demonstration page is served over HTTP port 80 and is not suitable for sensitive data or production use without HTTPS and additional application controls.",
+        "The optional web server permits no inbound SSH; Systems Manager Session Manager requires outbound HTTPS and an instance role.",
         "The private subnets have no general internet route.",
         "The S3 gateway endpoint provides private S3 routing only; it is not general-purpose egress.",
-        "The security group allows no ingress or egress until a consuming workload defines reviewed rules.",
-        "This network foundation alone is not a complete production application or a complete account-wide security baseline."
+        "The baseline workload security group allows no ingress or egress until a consuming workload defines reviewed rules.",
+        "EC2, EBS and public IPv4 usage can incur charges when the optional web server is enabled."
+      ]
+    }
+  },
+  "Conditions": {
+    "CreateWebServer": {
+      "Fn::Equals": [
+        {
+          "Ref": "EnableWebServer"
+        },
+        "true"
       ]
     }
   }

@@ -1,0 +1,42 @@
+UTC=2026-12-11T08:50:46Z
+BRANCH=work/001-first-aws-environment-20261211
+COMMIT=e560c471ac8ba4ed428bd11f42b57253c941dc38
+GIT=git version 2.56.0.windows.2
+NODE=v24.21.0
+PYTHON=Python 3.14.7
+BASH=5.3.15(2)-release
+COMMAND: python3 -m json.tool infra/network-baseline.json >/dev/null
+RESULT: PASS
+COMMAND: node scripts/validate-template.mjs
+PASS: two-AZ network, subnet addressing, routing, S3 endpoint, deny-all baseline, optional SSM-managed web server, IMDSv2, release tags, and cost-scope controls.
+NOTE: structural validation only; AWS CloudFormation service-side validation remains a separate release gate.
+COMMAND: node --test tests/validate-template.test.mjs
+✔ network foundation contains the complete required resource set (3.4373ms)
+✔ Availability Zones are explicit AWS parameters and must be distinct (2.233ms)
+✔ four subnet CIDRs are distinct, non-overlapping, and match the VPC address plan (0.6862ms)
+✔ public and private subnets use the correct AZ parameters and do not auto-assign public IPv4 (0.4219ms)
+✔ public route table routes internet traffic through the Internet Gateway (0.3882ms)
+✔ private subnets use separate route tables with no general internet route (0.4186ms)
+✔ S3 Gateway Endpoint is associated with both private route tables (0.6355ms)
+✔ workload security group denies ingress and egress by default (0.5047ms)
+✔ optional web server is disabled by default and requires explicit opt-in (1.066ms)
+✔ optional web server allows only public HTTP ingress and HTTPS egress, never SSH (0.9984ms)
+✔ optional web server uses an EC2 role and instance profile for Systems Manager (0.5457ms)
+✔ optional web server is a hardened Amazon Linux demo instance in public subnet A (0.5167ms)
+✔ environment excludes NAT, managed databases, load balancers, Elastic IPs, and extra compute (0.5313ms)
+✔ clean-up inventory tags exist on base and optional billable resources (0.3653ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 238.4678
+COMMAND: bash -n scripts/deploy.sh scripts/cancel-change-set.sh scripts/verify-deployment.sh scripts/destroy.sh scripts/audit-cleanup.sh tests/test-safety-guards.sh tests/test-cancel-change-set.sh
+RESULT: PASS
+COMMAND: bash tests/test-safety-guards.sh
+PASS: local-only preflight, account matching, AZ planning, explicit optional web-server planning, change-set scope, release-tag checks, cost acknowledgement, and interactive exact-ARN execution.
+COMMAND: bash tests/test-cancel-change-set.sh
+PASS: cancellation preflight, exact ARN confirmation, REVIEW_IN_PROGRESS ownership, change-set removal, and placeholder stack cleanup.
+ALL CURRENT-SOURCE TESTS: PASS

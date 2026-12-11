@@ -140,24 +140,122 @@ if (endpointTables.size !== 2 || !endpointTables.has('PrivateRouteTableAzA') || 
 
 const securityGroup = resources.WorkloadSecurityGroup?.Properties;
 if (!Array.isArray(securityGroup?.SecurityGroupIngress) || securityGroup.SecurityGroupIngress.length !== 0) {
-  issues.push('workload security group must have no ingress rules');
+  issues.push('baseline workload security group must have no ingress rules');
 }
 if (!Array.isArray(securityGroup?.SecurityGroupEgress) || securityGroup.SecurityGroupEgress.length !== 0) {
-  issues.push('workload security group must have no egress rules');
+  issues.push('baseline workload security group must have no egress rules');
 }
 
-// This foundation excludes compute and recurring-cost network services.
-// Those belong in separately reviewed service releases.
+// The first environment can optionally include one deliberately small public web
+// server. It is disabled by default, uses Systems Manager instead of inbound SSH,
+// and has a narrowly defined HTTP/HTTPS security-group policy.
+const webResourceNames = [
+  'WebServerSecurityGroup', 'WebServerRole', 'WebServerInstanceProfile', 'WebServerInstance'
+];
+const enableWebServer = parameters.EnableWebServer;
+if (enableWebServer?.Type !== 'String' || enableWebServer.Default !== 'false' ||
+    !Array.isArray(enableWebServer.AllowedValues) ||
+    !enableWebServer.AllowedValues.includes('true') ||
+    !enableWebServer.AllowedValues.includes('false')) {
+  issues.push('EnableWebServer must default to false and allow only true or false');
+}
+if (parameters.WebServerInstanceType?.Default !== 't3.micro' ||
+    !parameters.WebServerInstanceType?.AllowedValues?.includes('t3.micro')) {
+  issues.push('optional web server must default to the small t3.micro instance type');
+}
+if (parameters.AmazonLinux2023AmiId?.Type !== 'AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>' ||
+    !String(parameters.AmazonLinux2023AmiId?.Default ?? '').includes('/aws/service/ami-amazon-linux-latest/')) {
+  issues.push('optional web server must use the regional Amazon Linux 2023 public AMI parameter');
+}
+const webCondition = template.Conditions?.CreateWebServer;
+if (JSON.stringify(webCondition) !== JSON.stringify({'Fn::Equals':[{'Ref':'EnableWebServer'},'true']})) {
+  issues.push('optional web server condition must require EnableWebServer=true');
+}
+for (const name of webResourceNames) {
+  const item = resources[name];
+  if (!item || item.Condition !== 'CreateWebServer') {
+    issues.push(name + ' must exist and be guarded by the CreateWebServer condition');
+  }
+}
+const webSecurity = resources.WebServerSecurityGroup?.Properties;
+const webIngress = webSecurity?.SecurityGroupIngress ?? [];
+if (webIngress.length !== 1 || webIngress[0].IpProtocol !== 'tcp' ||
+    webIngress[0].FromPort !== 80 || webIngress[0].ToPort !== 80 ||
+    webIngress[0].CidrIp !== '0.0.0.0/0' ||
+    webIngress.some(rule => rule.FromPort === 22 || rule.ToPort === 22)) {
+  issues.push('optional web server security group must allow public HTTP 80 only and must not allow inbound SSH');
+}
+const webEgress = webSecurity?.SecurityGroupEgress ?? [];
+if (webEgress.length !== 1 || webEgress[0].IpProtocol !== 'tcp' ||
+    webEgress[0].FromPort !== 443 || webEgress[0].ToPort !== 443 ||
+    webEgress[0].CidrIp !== '0.0.0.0/0') {
+  issues.push('optional web server security group must restrict egress to HTTPS 443');
+}
+const role = resources.WebServerRole?.Properties;
+if (role?.AssumeRolePolicyDocument?.Statement?.[0]?.Principal?.Service !== 'ec2.amazonaws.com' ||
+    !role?.ManagedPolicyArns?.some(value => String(value['Fn::Sub'] ?? value).includes('AmazonSSMManagedInstanceCore'))) {
+  issues.push('optional web server role must be assumable by EC2 and attach AmazonSSMManagedInstanceCore');
+}
+if (resources.WebServerInstanceProfile?.Properties?.Roles?.[0]?.Ref !== 'WebServerRole') {
+  issues.push('optional web server instance profile must contain WebServerRole');
+}
+const webInstance = resources.WebServerInstance?.Properties;
+if (webInstance?.ImageId?.Ref !== 'AmazonLinux2023AmiId' ||
+    webInstance?.InstanceType?.Ref !== 'WebServerInstanceType' ||
+    webInstance?.IamInstanceProfile?.Ref !== 'WebServerInstanceProfile') {
+  issues.push('optional EC2 instance must use the approved AMI parameter, instance type, and instance profile');
+}
+const networkInterface = webInstance?.NetworkInterfaces?.[0];
+if (webInstance?.NetworkInterfaces?.length !== 1 ||
+    networkInterface?.SubnetId?.Ref !== 'PublicSubnetAzA' ||
+    networkInterface?.AssociatePublicIpAddress !== true ||
+    networkInterface?.GroupSet?.[0]?.Ref !== 'WebServerSecurityGroup') {
+  issues.push('optional web server must use one public interface in subnet A and its dedicated security group');
+}
+if (webInstance?.MetadataOptions?.HttpTokens !== 'required' ||
+    webInstance?.MetadataOptions?.HttpEndpoint !== 'enabled' ||
+    webInstance?.MetadataOptions?.HttpPutResponseHopLimit !== 1) {
+  issues.push('optional web server must require IMDSv2 with a hop limit of one');
+}
+if (webInstance?.CreditSpecification?.CpuCredits !== 'standard') {
+  issues.push('optional burstable instance must use standard CPU credit mode');
+}
+if (webInstance?.PropagateTagsToVolumeOnCreation !== true) {
+  issues.push('optional web-server EBS volumes must inherit release tags for cleanup inventory');
+}
+const rootVolume = webInstance?.BlockDeviceMappings?.[0]?.Ebs;
+if (rootVolume?.Encrypted !== true || rootVolume?.DeleteOnTermination !== true ||
+    rootVolume?.VolumeType !== 'gp3' || rootVolume?.VolumeSize !== 8) {
+  issues.push('optional web server root volume must be encrypted 8 GiB gp3 and deleted with the instance');
+}
+const userData = webInstance?.UserData?.['Fn::Base64']?.['Fn::Sub'] ?? '';
+if (!String(userData).includes('dnf install -y httpd') ||
+    !String(userData).includes('systemctl enable --now amazon-ssm-agent') ||
+    !String(userData).includes('systemctl enable httpd') ||
+    !String(userData).includes('systemctl start httpd')) {
+  issues.push('optional web server bootstrap must enable SSM Agent and install/start the Apache HTTP server');
+}
+if (template.Outputs?.WebServerURL?.Condition !== 'CreateWebServer') {
+  issues.push('web server URL output must be conditional');
+}
+
+// No other EC2 instances, NAT Gateways, databases, load balancers, or Elastic IPs
+// are allowed. The single instance above is an explicitly optional first workload.
 const prohibited = new Set([
-  'AWS::EC2::Instance','AWS::EC2::NatGateway','AWS::RDS::DBInstance',
+  'AWS::EC2::NatGateway','AWS::RDS::DBInstance',
   'AWS::ElasticLoadBalancingV2::LoadBalancer','AWS::EC2::EIP'
 ]);
 const foundProhibited = Object.entries(resources).filter(([,item]) => prohibited.has(item.Type));
 if (foundProhibited.length) issues.push('out-of-scope resources: ' + foundProhibited.map(([name])=>name).join(', '));
+const extraInstances = Object.entries(resources).filter(([name,item]) =>
+  item.Type === 'AWS::EC2::Instance' && name !== 'WebServerInstance'
+);
+if (extraInstances.length) issues.push('unexpected EC2 instances: ' + extraInstances.map(([name])=>name).join(', '));
 for (const [name,item] of Object.entries(resources)) {
   const tags = item.Properties?.Tags ?? [];
   if (['VPC','PublicSubnetAzA','PublicSubnetAzB','PrivateSubnetAzA','PrivateSubnetAzB','InternetGateway',
-       'PublicRouteTable','PrivateRouteTableAzA','PrivateRouteTableAzB','PrivateS3Endpoint','WorkloadSecurityGroup'].includes(name)) {
+       'PublicRouteTable','PrivateRouteTableAzA','PrivateRouteTableAzB','PrivateS3Endpoint','WorkloadSecurityGroup',
+       'WebServerSecurityGroup','WebServerRole','WebServerInstance'].includes(name)) {
     if (!tags.some(tag=>tag.Key==='PortfolioSequence' && tag.Value==='001')) {
       issues.push(name + ' must carry PortfolioSequence=001 for safe cleanup inventory');
     }
@@ -171,5 +269,5 @@ if (issues.length) {
   for (const issue of issues) console.error('FAIL:', issue);
   process.exit(1);
 }
-console.log('PASS: two-AZ topology, distinct AZ parameters, subnet CIDRs, routing, S3 gateway endpoint, deny-all security group, release tags, and resource scope.');
+console.log('PASS: two-AZ network, subnet addressing, routing, S3 endpoint, deny-all baseline, optional SSM-managed web server, IMDSv2, release tags, and cost-scope controls.');
 console.log('NOTE: structural validation only; AWS CloudFormation service-side validation remains a separate release gate.');

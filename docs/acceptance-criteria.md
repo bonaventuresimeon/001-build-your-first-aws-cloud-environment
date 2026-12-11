@@ -25,7 +25,15 @@ A release is accepted only when the applicable evidence is attached to this repo
 - [ ] Both private route tables have no general internet default route.
 - [ ] S3 Gateway Endpoint is associated with both private route tables.
 - [ ] Workload security group starts with no ingress and no egress rules.
-- [ ] No compute, NAT Gateway, database, load balancer, Elastic IP, or paid interface endpoint exists in the foundation stack.
+- [ ] The default parameter `EnableWebServer` is `false`, so a network-only build creates no EC2 instance or dedicated public IPv4 address.
+- [ ] If enabled, exactly one optional EC2 instance, one web security group, one IAM role, and one instance profile are created; partial optional resource sets are rejected.
+- [ ] Optional web-server ingress is HTTP TCP 80 only; no inbound SSH rule exists.
+- [ ] Optional web-server egress is HTTPS TCP 443 only.
+- [ ] The optional instance uses an AWS-published Amazon Linux 2023 AMI parameter and the t3.micro default (or explicitly allowed t3.small).
+- [ ] The optional instance attaches AmazonSSMManagedInstanceCore through an EC2 role and is managed through Systems Manager Session Manager.
+- [ ] IMDSv2 is required; the optional root volume is encrypted 8 GiB gp3 and DeleteOnTermination is true.
+- [ ] Optional server tags propagate to its EBS volume for cleanup inventory.
+- [ ] No NAT Gateway, database, load balancer, Elastic IP allocation, or paid interface endpoint is created.
 - [ ] All persistent/taggable release resources carry the unique PortfolioSequence and ReleaseId tags.
 - [ ] No credentials, private keys, tokens, or account-specific secrets are committed.
 
@@ -35,7 +43,7 @@ A release is accepted only when the applicable evidence is attached to this repo
 - [ ] Bash syntax checks pass for deployment, plan cancellation, live verification, teardown, cleanup audit, and tests.
 - [ ] CloudFormation structural validator passes.
 - [ ] All Node architecture tests pass.
-- [ ] Mock AWS deployment safety tests pass for local-only mode, plan mode, account matching, reviewed change-set execution, exact ARN confirmation, and charge acknowledgement.
+- [ ] Mock AWS deployment safety tests pass for local-only mode, default network-only planning, explicit optional web-server planning, account matching, exact change-set resource scope, reviewed execution, typed ARN confirmation, and charge acknowledgement.
 - [ ] Mock AWS cancellation tests pass for read-only preflight, change-set ownership, exact ARN confirmation, and removal of the empty stack placeholder.
 - [ ] Fresh local run output is recorded in evidence.
 
@@ -67,9 +75,27 @@ A release is accepted only when the applicable evidence is attached to this repo
 - [ ] Private subnets have no general internet default route.
 - [ ] S3 Gateway Endpoint is available and attached to both private route tables.
 - [ ] Workload security group has empty ingress and egress rules.
-- [ ] The live verifier passes against actual AWS APIs.
+- [ ] The live verifier passes against actual AWS APIs for the network-only build.
+- [ ] If enabled, the optional instance is running, its public HTTP page responds, Systems Manager reports it Online, inbound SSH remains disabled, IMDSv2 is required, and its EBS root volume is encrypted.
 - [ ] No out-of-scope billable resource is created.
 - [ ] Redacted AWS CLI outputs and screenshots are recorded.
+
+## Mandatory live-lab evidence chain
+
+The live AWS lab is a non-negotiable acceptance gate. A mock AWS CLI, unit test, template diagram, console mock-up, or screenshot of source code is not evidence that the AWS environment was deployed. Evidence must be produced by the real AWS account and Region used for the lab.
+
+- [ ] Record UTC start/end time, source commit SHA, AWS Region, stack name, stack ID, and a masked account identifier in the evidence manifest.
+- [ ] Attach actual AWS CLI output and exit code for aws sts get-caller-identity (with the account number masked before publication) and aws cloudformation validate-template.
+- [ ] Attach the non-executed CloudFormation change-set description showing planned resource types/actions and the operator review/approval record.
+- [ ] Attach the actual stack CREATE_COMPLETE result and describe-stack-resources output from AWS, not a fabricated or replayed response.
+- [ ] Attach live describe-vpcs, describe-subnets, describe-route-tables, describe-vpc-endpoints, and describe-security-groups output proving deployed network state and route/security boundaries.
+- [ ] Attach console screenshots at important live stages: account/Region context (secrets masked), change-set review, stack status, VPC/subnet/route/endpoint/security-group resources, verification result, and teardown result.
+- [ ] If the optional EC2 workload is approved and enabled, attach real EC2 instance and EBS details, proof of encrypted storage and IMDSv2 requirement, SSM managed-node status Online, successful HTTP response, and confirmation that no inbound SSH rule exists.
+- [ ] Attach output and exit code from scripts/verify-deployment.sh and scripts/audit-cleanup.sh, plus post-teardown CloudFormation resource history and residual-resource inventory.
+- [ ] Hash every evidence log, JSON export, and screenshot with SHA-256; include file names, hashes, timestamps, source commit, and tool versions in the evidence manifest.
+- [ ] An independent reviewer verifies that outputs came from the declared AWS account and Region, match the project commit, and prove each acceptance item before signing off.
+
+Do not mark live-lab acceptance complete until the complete evidence chain above is present in the repository and independently verified. Redact access credentials, MFA codes, tokens, private keys, and full AWS account identifiers; do not redact resource properties needed to verify the architecture.
 
 ## Change-set cancellation
 

@@ -2,7 +2,7 @@
 
 ## Design objective
 
-Build the network layer of the first AWS environment: provide a multi-Availability-Zone VPC foundation with explicit public ingress boundaries, isolated application subnets, private S3 access, and a default-deny workload security group. The stack does not deploy application compute or managed application services.
+Build the network layer of the first AWS environment with a multi-Availability-Zone VPC, public-routing subnets, isolated private subnets, private S3 access, and a deny-all baseline workload security group. By default, no EC2 compute or managed application service is created. The operator can separately opt in to one small Amazon Linux 2023 EC2 demonstration server during the planning stage.
 
 ## Address plan
 
@@ -25,9 +25,22 @@ The template selects the first two Availability Zones returned as available to t
 - An S3 gateway endpoint is associated with both private route tables.
 - The baseline workload security group has empty ingress and egress rule arrays.
 
+## Optional first workload
+
+The default stack remains a network-only environment with 17 resources. When the operator plans with `--with-web-server`, CloudFormation adds four conditional resources:
+
+- One Amazon Linux 2023 EC2 web server in public subnet A.
+- One web security group with inbound TCP 80 only and outbound TCP 443 only. No inbound SSH rule is present.
+- An EC2 role with the AWS-managed `AmazonSSMManagedInstanceCore` policy.
+- An instance profile that attaches the role to the EC2 instance.
+
+The instance requires IMDSv2, uses an encrypted 8 GiB gp3 root volume deleted at termination, propagates its release tags to that volume, and serves a basic HTTP learning page. The SSM Agent is enabled at boot and the instance is administered through Systems Manager Session Manager, not an SSH key.
+
+This server is a learning workload, not a production website. It is public over HTTP and must not receive credentials or sensitive user data. Enabling it creates EC2, EBS, data-transfer, and one in-use public IPv4 cost exposure. AWS's current published public IPv4 rate is US$0.005 per hour. The four extra resources are all-or-none and are guarded by the `EnableWebServer` condition. The flag is accepted only for a reviewed plan; execution still requires independent approval of the exact change set.
+
 ## Deliberate exclusions
 
-No EC2, ECS, EKS, RDS, NAT Gateway, Elastic IP, load balancer, or paid interface endpoint is created. This keeps the network foundation independent of compute lifecycle and avoids recurring charges from optional services.
+No ECS/EKS clusters, RDS database, NAT Gateway, Elastic IP allocation, load balancer, or paid interface endpoint is created. The optional web server is the only EC2 instance allowed in this project. The default deployment has no compute and no dedicated public IPv4 address.
 
 ## Workload onboarding
 

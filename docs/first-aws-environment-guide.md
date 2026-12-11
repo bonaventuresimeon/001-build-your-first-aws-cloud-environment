@@ -4,9 +4,9 @@ This guide explains the first AWS environment in beginner-friendly language. It 
 
 ## What you are building
 
-You are building the secure foundation of your first AWS environment. The current implementation uses AWS CloudFormation to define a dedicated Amazon Virtual Private Cloud (VPC) across two Availability Zones.
+You are building your first AWS environment with AWS CloudFormation. Its base layer defines a dedicated Amazon Virtual Private Cloud (VPC) across two Availability Zones.
 
-The network foundation contains 17 resources:
+The always-on network foundation contains 17 resources:
 
 - One VPC with the address range `10.20.0.0/16`.
 - Two public-routing subnets and two private subnets, spread across two distinct Availability Zones.
@@ -15,7 +15,7 @@ The network foundation contains 17 resources:
 - An Amazon S3 Gateway VPC Endpoint attached to both private route tables.
 - A workload security group that starts with no inbound or outbound rules.
 
-**Important scope boundary:** this first environment is the secure network and infrastructure foundation. It does not launch an EC2 server, database, container, load balancer, or application. That is deliberate: the first build teaches account safety, networking, and controlled infrastructure deployment without leaving compute running or creating a public IP address by default. The result is a foundation to which a later, separately reviewed workload can be attached.
+**Default and optional scope:** the default build creates only the 17-resource network foundation. An optional Amazon Linux 2023 EC2 web server can be included by explicitly adding `--with-web-server` to the planning command. That adds four conditional resources: an EC2 instance, web security group, IAM role, and instance profile. It is disabled by default to avoid surprise compute and public IPv4 charges. The optional server exposes a simple public HTTP page on port 80, prohibits inbound SSH, uses Systems Manager Session Manager for administration, requires IMDSv2, and has an encrypted 8 GiB gp3 root volume. It is a learning server, not a production application.
 
 ## Learning outcomes
 
@@ -56,8 +56,9 @@ Cost design in this project is intentionally conservative:
 
 - A VPC itself has no additional usage charge under the published VPC pricing guidance.
 - S3 Gateway VPC Endpoints have no additional endpoint charge.
-- The template does not create EC2, NAT Gateway, RDS, load balancers, Elastic IP addresses, or paid interface endpoints.
-- No public IPv4 address is allocated by this template.
+- The default network-only deployment does not create EC2 or allocate a public IPv4 address.
+- The optional web-server deployment creates one EC2 instance, one public IPv4 address, and a root EBS volume. AWS's published VPC price lists public IPv4 at US$0.005 per hour (US$3.60 for 720 hours), before EC2, EBS, and data-transfer charges.
+- The template never creates a NAT Gateway, RDS database, load balancer, Elastic IP allocation, or paid interface endpoint.
 - Other AWS services, data transfer, resources already in the account, and later workloads can still incur charges.
 
 Read [Amazon VPC pricing](https://aws.amazon.com/vpc/pricing/), the [VPC pricing explanation](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html), and the [Gateway Endpoint pricing notes](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html). Recheck prices when you deploy; never treat a historical tutorial price as a quote.
@@ -78,7 +79,7 @@ The address plan is:
 | Private subnet A | `10.20.101.0/24` | Isolated subnet in AZ A |
 | Private subnet B | `10.20.102.0/24` | Isolated subnet in AZ B |
 
-The word *public* in “public-routing subnet” refers to its route table having a route to the Internet Gateway. It does not mean that a server has been launched there or that a server is automatically exposed to the internet. The template disables automatic public IPv4 assignment and creates no servers.
+The word *public* in “public-routing subnet” refers to its route table having a route to the Internet Gateway. It does not mean that a server is automatically launched there. The base template disables automatic public IPv4 assignment. When the optional server is enabled, CloudFormation explicitly associates a public IPv4 address with that one EC2 network interface so the learner can open the demonstration page.
 
 For the official preparation sequence, see [Plan your VPC](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-getting-started.html). It covers account access, permissions, address ranges, Availability Zone selection, connectivity, and VPC creation.
 
@@ -90,8 +91,8 @@ Read [Creating your first CloudFormation stack](https://docs.aws.amazon.com/AWSC
 
 In this repository:
 
-- `infra/network-baseline.json` is the desired network design.
-- `scripts/validate-template.mjs` checks important architecture rules without accessing AWS.
+- `infra/network-baseline.json` is the desired network and optional web-server design.
+- `scripts/validate-template.mjs` checks important architecture rules without accessing AWS, including the optional server's SSM role, IMDSv2, HTTP/HTTPS rule limits, and encrypted root volume.
 - `tests/validate-template.test.mjs` tests those rules.
 - `tests/test-safety-guards.sh` and `tests/test-cancel-change-set.sh` use a fake AWS CLI to exercise safety logic without contacting AWS.
 - `scripts/deploy.sh` separates local-only checks, planning, and execution.
@@ -110,13 +111,26 @@ Use the default deployment-script mode first. It performs local-only validation.
 
 The `--plan` mode authenticates to the selected AWS account, validates the template through AWS, and creates a non-executed CloudFormation change set. A change set is a proposal: it lets the operator inspect intended resource changes before applying them. It is not the completed deployment.
 
-Only a separately authorized `--execute` operation applies the exact reviewed change set. The script checks the account, Region, release ownership tags, resource actions, and explicit confirmation. Read [CloudFormation change-set guidance](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html) before approving any execution.
+To plan the default network-only build, use `--plan`. To include the optional EC2 server, add `--with-web-server` to that planning command:
+
+```bash
+bash scripts/deploy.sh \
+  --stack-name aws-network-foundation-001-prod \
+  --region "$AWS_REGION" \
+  --expected-account-id YOUR_12_DIGIT_AWS_ACCOUNT_ID \
+  --plan \
+  --with-web-server
+```
+
+The option is intentionally accepted only during planning. Inspect the exact change set and confirm that all four optional resources are present, that `EnableWebServer=true`, that the instance type is expected, and that the EC2, EBS, and public IPv4 costs are acceptable. Do not execute a web-server change set merely to complete the tutorial.
+
+Only a separately authorized `--execute` operation applies the exact reviewed change set. The script checks the account, Region, release ownership tags, resource actions, exact optional resource set, and explicit typed ARN confirmation. Read [CloudFormation change-set guidance](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html) before approving any execution.
 
 **Do not run live deployment commands merely to make a tutorial appear complete.** Confirm account access, cost alerts, available budget, and explicit authorization first.
 
 ## Stage 7 — Verify and clean up
 
-After an approved deployment, use the read-only verifier to compare the live VPC, subnets, route tables, endpoint, security group, Availability Zones, and stack state with the design.
+After an approved deployment, use the read-only verifier to compare the live VPC, subnets, route tables, endpoint, security group, Availability Zones, and stack state with the design. If the optional EC2 server was enabled, it also checks instance state, HTTP page response, SSM Online status, security-group rules, IMDSv2, and encrypted root volume.
 
 If the environment was created only for learning and is no longer needed, use the documented teardown procedure after obtaining deletion approval. Then run the residual-resource audit and review AWS billing after usage data has updated. A successful CloudFormation deletion message alone is not proof that every related resource or charge has disappeared.
 
@@ -134,6 +148,10 @@ If the environment was created only for learning and is no longer needed, use th
 | Internet Gateway | A VPC component used as a route target for internet connectivity. |
 | Security group | A stateful network traffic filter attached to supported resources. |
 | Gateway VPC Endpoint | A route-table target for private access to supported services such as S3. |
+| EC2 instance | A virtual computer rented from AWS for a workload. |
+| Systems Manager Session Manager | An AWS-managed way to open a shell on an EC2 instance without allowing inbound SSH. |
+| IMDSv2 | The token-based version of the EC2 Instance Metadata Service. |
+| Public IPv4 address | An internet-routable IP address; AWS charges an hourly fee for dedicated public IPv4 addresses. |
 | CloudFormation template | A file describing the AWS resources and configuration you want. |
 | CloudFormation stack | The managed group of resources created from a template. |
 | Change set | A preview of proposed stack changes before they are executed. |
@@ -150,5 +168,11 @@ If the environment was created only for learning and is no longer needed, use th
 8. [CloudFormation change sets](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html)
 9. [VPC gateway endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html)
 10. [Amazon VPC pricing](https://aws.amazon.com/vpc/pricing/)
+
+11. [Amazon Linux 2023 AMIs with SSM Agent preinstalled](https://docs.aws.amazon.com/systems-manager/latest/userguide/ami-preinstalled-agent.html)
+12. [Systems Manager Session Manager prerequisites](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-prerequisites.html)
+13. [Connect to EC2 using Session Manager](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-with-systems-manager-session-manager.html)
+14. [AWS VPC public IPv4 pricing](https://aws.amazon.com/vpc/pricing/)
+15. [AWS EC2 on-demand pricing](https://aws.amazon.com/ec2/pricing/on-demand/)
 
 These references explain AWS product behavior. They do not certify that this repository's code has passed CI, that an AWS deployment has occurred, or that cleanup has been completed.

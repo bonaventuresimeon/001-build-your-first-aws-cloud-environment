@@ -18,13 +18,15 @@ These records explain not only the selected design but why each choice was made 
 
 **Trade-off:** applications placed in the private subnets cannot reach arbitrary public services unless a separately reviewed egress architecture is added. Options include a NAT design, controlled egress proxy, or suitable service endpoints, each with its own security and cost review.
 
-## ADR-003: No compute or application services in the network foundation
+## ADR-003: No compute by default; one optional demonstration server
 
-**Decision:** do not create EC2, ECS, EKS, RDS, load balancers, Elastic IP addresses, or paid interface endpoints in this release.
+**Decision:** the default network foundation does not create compute or a public IPv4 address. The operator may explicitly opt in during planning to exactly one Amazon Linux 2023 EC2 demonstration server. ECS, EKS, RDS, NAT Gateways, load balancers, Elastic IP allocations, and paid interface endpoints remain excluded.
 
-**Reason:** this release owns the reusable network boundary only. Separating network foundation from application compute makes resource ownership, teardown, cost review, and dependency management clearer. It also avoids creating idle billable services merely to demonstrate a deployment.
+**Reason:** keeping compute off by default avoids leaving idle billable services running and preserves a low-cost network-learning path. The optional web server gives a beginner a concrete first workload while requiring a separate, inspectable plan and explicit cost approval.
 
-**Trade-off:** a deployed network stack is not, by itself, a running application. The application service that consumes it must be delivered, secured, monitored, and operated separately.
+**Optional workload controls:** the instance is in public subnet A, has a dedicated security group with HTTP TCP 80 ingress only and HTTPS TCP 443 egress only, and has no inbound SSH rule. Its EC2 role uses `AmazonSSMManagedInstanceCore` for Systems Manager Session Manager. IMDSv2 is required, its 8 GiB gp3 root volume is encrypted and deleted on termination, and release tags propagate to that volume. The learning page is public HTTP, not production-ready, and must not receive sensitive information.
+
+**Trade-off:** enabling the server introduces EC2, EBS, public IPv4, and data-transfer costs. The network-only plan stays at 17 resources; the optional plan adds all four conditional workload resources together. A plan must be reviewed for the exact resource set and parameters before execution.
 
 ## ADR-004: Deny-all workload security group
 
