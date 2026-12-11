@@ -12,13 +12,11 @@ Use GitHub Issues for reproducible defects in the repository. Do not publish AWS
 
 **Skrill recipient email:** `biwunor@gmail.com`
 
-This email is the interim contact/recipient identifier supplied by the project maintainer. A public Skrill payment/profile URL has not yet been supplied. Until that URL is published, use the email contact link to coordinate a contribution through Skrill:
+Skrill's official help guidance says a personal Skrill user can receive a Skrill-to-Skrill transfer using the recipient's registered email address or phone number. A sender can select Skrill-to-Skrill in the Transfer section, enter the recipient email and amount, review the transaction, and confirm it. See [How do I receive money using Skrill?](https://www.skrill.com/en/support/question/89/how-do-i-receive-money-using-skrill/) and [How can I send money to an email (Skrill to Skrill)?](https://www.skrill.com/en/support/question/104/how-can-i-send-money-to-e-mail-skrill-to-skrill/).
 
-[Contact the maintainer about Skrill support](mailto:biwunor@gmail.com?subject=Project%20001%20Sponsorship%20via%20Skrill)
+Before confirming a transfer, the sender must independently verify that the recipient shown in Skrill is the intended project maintainer. Do not send passwords, one-time codes, account login details, or PINs.
 
-Before making a transfer, confirm the recipient identity in Skrill. Do not send passwords, one-time codes, or account credentials.
-
-The direct public Skrill URL will be added to [`.github/FUNDING.yml`](.github/FUNDING.yml) when the maintainer supplies and verifies it. The interim email link opens an email composer; it is **not** a Skrill checkout or payment page.
+**Public Skrill payment/profile URL:** not yet verified. The recipient email can be used for Skrill-to-Skrill transfers, but it is not itself a public checkout URL. A verified HTTPS Skrill profile or payment URL will be added to `.github/FUNDING.yml` when the maintainer provides it. Until then, this page records the recipient contact without presenting an invalid Sponsor button link.
 
 ## GitHub Sponsors
 
