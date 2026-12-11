@@ -13,6 +13,19 @@ This document records the primary AWS documentation used to validate the first-e
 7. [Working with CloudFormation templates](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/template-guide.html) — template structure, resource definitions, validation, and examples.
 8. [Managing AWS resources as a CloudFormation stack](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacks.html) — stack lifecycle and the fact that underlying resources can incur charges.
 
+## Optional EC2 workload and remote administration
+
+1. [AWS CloudFormation: AWS::EC2::Instance](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-ec2-instance.html) — EC2 launch properties, network interfaces, user data, metadata options, storage, and tags.
+2. [AWS CloudFormation: AWS::IAM::Role](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-iam-role.html) — role trust policies and attached permissions.
+3. [AWS CloudFormation: AWS::IAM::InstanceProfile](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-iam-instanceprofile.html) — associates an IAM role with an EC2 instance.
+4. [Amazon Linux 2023 AMIs with SSM Agent preinstalled](https://docs.aws.amazon.com/systems-manager/latest/userguide/ami-preinstalled-agent.html) — AWS-published Amazon Linux 2023 images commonly include SSM Agent; the agent should be checked and kept updated.
+5. [Systems Manager Session Manager prerequisites](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-prerequisites.html) — managed-node requirements, IAM permissions, and outbound HTTPS connectivity to Systems Manager endpoints.
+6. [Connect to EC2 using Session Manager](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-with-systems-manager-session-manager.html) — browser-based or CLI shell access without an inbound SSH connection.
+7. [EC2 Instance Metadata Service options](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-options.html) — configure IMDSv2 and require token-based access.
+8. [Amazon VPC public IPv4 pricing](https://aws.amazon.com/vpc/pricing/) — in-use and idle public IPv4 addresses are billed hourly. The published rate at the time of this guide review is US$0.005 per address-hour.
+9. [Amazon EC2 On-Demand pricing](https://aws.amazon.com/ec2/pricing/on-demand/) — instance cost depends on Region, instance type, operating system, and usage.
+10. [Propagate EC2 tags to EBS volumes](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Using_Tags.html) — instance tags can be propagated to volumes at launch so cleanup inventory can find the associated EBS volume.
+
 ## Network architecture
 
 
