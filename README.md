@@ -266,9 +266,9 @@ See the [release acceptance criteria](docs/acceptance-criteria.md), [QA report](
 
 ## Community and sponsorship
 
-The discussion category forms and setup instructions are in [Community and Sponsorship Setup](docs/community-and-sponsorship.md). Recommended categories cover announcements, general conversation, ideas, Q&A, and reproducible build reports. The repository Discussions feature still needs to be enabled in GitHub Settings before those categories become active.
+**GitHub Discussions is enabled and verified.** The repository shows Announcements, General, Ideas, Polls, Q&A, and Show and tell categories. Category forms for General, Ideas, Q&A, and Show and tell are stored in .github/DISCUSSION_TEMPLATE. See [Community and Sponsorship Setup](docs/community-and-sponsorship.md) for category purposes and safe discussion guidance.
 
-See [SUPPORT.md](SUPPORT.md) for technical support and sponsorship contact details. The interim Sponsor button route opens an email composer for `biwunor@gmail.com`, the Skrill recipient email supplied by the maintainer. It is not a Skrill checkout or payment URL; the public Skrill link will be added when supplied. GitHub Sponsors is separate and will only be advertised as active after the maintainer's profile has been approved.
+The repository Sponsor button is now configured through the default-branch .github/FUNDING.yml mapping github: bonaventuresimeon. The maintainer's GitHub Sponsors profile has been approved and is public at [github.com/sponsors/bonaventuresimeon](https://github.com/sponsors/bonaventuresimeon). See [SUPPORT.md](SUPPORT.md) for the separate Skrill-to-Skrill transfer contact; the Skrill email is not a public checkout URL.
 
 ## Delivery status
 
