@@ -105,8 +105,9 @@ The test uses a fake AWS CLI and does not delete or modify a real CloudFormation
 
 ## Checks not performed
 
-- ShellCheck was not installed, so no ShellCheck pass is claimed.
-- cfn-lint was not installed, so no CloudFormation schema/linter pass is claimed.
+- ShellCheck v0.11.0 was not run. A temporary official Windows release archive download did not complete at the expected size or checksum; the partial archive was deleted.
+- cfn-lint 1.62.0 was not run. A temporary `uvx` package-resolution attempt stalled without completing; the runner and temporary cache were stopped and removed.
+- No static-analysis tool was installed globally, and no incomplete archive or package environment was retained.
 - This was not a clean Ubuntu/Linux run. Git Bash compatibility does not replace the required Linux runner.
 - GitHub Actions has not passed for the work-branch revision. The latest observed `main` workflow failed before runner assignment and reported no executed steps.
 - No AWS CloudFormation `validate-template` API call was made.
