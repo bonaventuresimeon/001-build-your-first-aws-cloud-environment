@@ -6,9 +6,9 @@
 
 ## Purpose
 
-This project builds the secure starting foundation for your first AWS environment. It guides a beginner through account readiness, safe access, cost awareness, network design, infrastructure as code, verification, and cleanup. The deployable CloudFormation stack creates a dedicated Virtual Private Cloud (VPC), public-routing subnets, isolated private subnets across two Availability Zones, controlled routing, private Amazon S3 access, and a deny-all workload security group.
+This project builds a secure first AWS environment and teaches a beginner how to prepare an AWS account, control access and spending, provision a network, deploy a small workload, verify it, and clean it up. AWS CloudFormation defines a two-Availability-Zone Virtual Private Cloud (VPC), public-routing and isolated private subnets, routing, private Amazon S3 access, and a deny-all baseline workload security group. An optional Amazon Linux 2023 web server demonstrates a real EC2 workload without making compute part of the default deployment.
 
-**Scope boundary:** the current stack builds the first environment's network foundation. It intentionally does not launch an EC2 server, database, container, load balancer, or application, and it does not allocate a public IPv4 address. This keeps the first build focused on understanding and verifying the core AWS environment before attaching a separately reviewed workload.
+**Default scope:** the stack always creates the 17-resource network foundation. The optional EC2 web server is disabled by default. You can explicitly include it only during a reviewed plan by adding `--with-web-server`; the plan then proposes four additional conditional resources (EC2 instance, web security group, IAM role, and instance profile). The optional server uses Systems Manager Session Manager rather than inbound SSH, requires IMDSv2, stores its root volume encrypted, and serves a public demonstration page over HTTP. It allocates a billable public IPv4 address and incurs EC2/EBS usage charges while running. Do not enable it without reviewing current Region-specific pricing and obtaining approval.
 
 Start with the [First AWS Environment Guide](docs/first-aws-environment-guide.md) for beginner-friendly account preparation, security, cost controls, network concepts, and the end-to-end build sequence. The portfolio-wide requirements are documented in the [Production Delivery Standard](docs/production-delivery-standard.md), [Linux-first Implementation Standard](docs/linux-first-standard.md), and [Code Explanation Standard](docs/code-explanation-standard.md). Read the [Implementation Guide](docs/implementation-guide.md) before running any script; it explains why every source file exists, how the commands work, what they change, and how to verify them.
 
@@ -22,7 +22,7 @@ Start with the [First AWS Environment Guide](docs/first-aws-environment-guide.md
 | Internet routing | Internet Gateway and one public route table |
 | Private service access | S3 Gateway VPC Endpoint attached to both private route tables |
 | Workload security | Security group with no ingress and no egress rules |
-| Compute and managed services | None in this foundation release |
+| Optional demonstration workload | One Amazon Linux 2023 EC2 web server, disabled by default |
 
 ```mermaid
 flowchart TB
@@ -50,13 +50,28 @@ flowchart TB
 - The workload security group explicitly denies ingress and egress. A consuming service must add only its required rules in its own release.
 - Subnet CIDRs are fixed for this release. Check for overlaps with existing VPC, on-premises, VPN, or Transit Gateway address spaces before connecting networks.
 
+### Optional beginner web server
+
+The default deployment has no EC2 instance and no dedicated public IPv4 address. To include a live workload in the first AWS environment, add `--with-web-server` to the **planning** command. The stack then conditionally creates an Amazon Linux 2023 EC2 instance in public subnet A, a web-only security group, an EC2 IAM role, and an instance profile.
+
+The web server is deliberately constrained:
+
+- Public inbound access is HTTP TCP port 80 only; inbound SSH (port 22) is not allowed.
+- Outbound access is HTTPS TCP port 443 only, for the Systems Manager agent and package access.
+- The EC2 role uses `AmazonSSMManagedInstanceCore`; administer the instance through AWS Systems Manager Session Manager, not an SSH key.
+- Instance Metadata Service Version 2 (IMDSv2) is required.
+- The root EBS volume is 8 GiB gp3, encrypted, and deleted when the instance terminates. Release tags are propagated to the volume for cleanup inventory.
+- The page is a learning demonstration served over HTTP. Do not submit sensitive data or treat it as a production site.
+
+AWS-provided Amazon Linux 2023 images generally include SSM Agent; the deployment still enables its service at boot. Session Manager requires the instance to be a managed node with an attached role and outbound connectivity to Systems Manager over HTTPS. <https://docs.aws.amazon.com/systems-manager/latest/userguide/ami-preinstalled-agent.html> <https://docs.aws.amazon.com/en_en/systems-manager/latest/userguide/session-manager-prerequisites.html>
+
 ## Resource and cost boundary
 
-The CloudFormation stack contains network foundation resources only. It excludes EC2, NAT Gateways, RDS, load balancers, Elastic IP addresses, and paid interface endpoints.
+The 17-resource network foundation itself excludes EC2, NAT Gateways, RDS, load balancers, Elastic IP allocations, and paid interface endpoints. When the optional web-server flag is selected, the stack adds exactly four conditional resources: one EC2 instance, a web security group, an IAM role, and an instance profile.
 
-AWS documents no additional charge for VPC use itself and no additional endpoint charge for S3 Gateway VPC Endpoints. Other usage can still incur charges, including public IPv4 addresses, data transfer, and services later attached to this network. Review [AWS VPC pricing](https://aws.amazon.com/vpc/pricing/) for the selected Region before release. <https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html>
+AWS's published VPC pricing lists an in-use public IPv4 address at **US$0.005 per hour**. At 720 hours, that is US$3.60 per 30-day month for the address alone. EC2 instance runtime, EBS storage, data transfer, and any other services can add more. The exact EC2 cost depends on the chosen instance type, Region, operating system, and billing eligibility. Check the current [AWS VPC pricing](https://aws.amazon.com/vpc/pricing/) and [Amazon EC2 pricing](https://aws.amazon.com/ec2/pricing/on-demand/) before planning. S3 Gateway VPC Endpoints have no additional endpoint charge. <https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html>
 
-This foundation does not create compute instances or allocate public IPv4 addresses. Do not add billable services without reviewing their cost and obtaining explicit authorization.
+The optional web server is disabled by default. Do not enable it without reviewing current prices, setting budget alerts, and explicitly approving the EC2 and public IPv4 charges. AWS Budgets notifications are not hard spending caps.
 
 ## Prerequisites
 
@@ -120,7 +135,7 @@ bash tests/test-cancel-change-set.sh
 shellcheck -s bash scripts/deploy.sh scripts/cancel-change-set.sh scripts/verify-deployment.sh scripts/destroy.sh scripts/audit-cleanup.sh admin/configure-portfolio-community.sh tests/test-safety-guards.sh tests/test-cancel-change-set.sh
 ```
 
-The structural validator checks the two-AZ topology, subnet addressing, route associations, private S3 endpoint, deny-all security group, release tags, and prohibited resource types. Mock AWS safety tests exercise approval and cancellation logic without contacting AWS. ShellCheck inspects Bash code for common quoting, control-flow, and portability mistakes. None of these local checks substitutes for AWS service-side validation or live resource verification.
+The structural validator checks the two-AZ topology, subnet addressing, route associations, private S3 endpoint, deny-all baseline security group, optional EC2 workload controls, release tags, and prohibited resource types. Node tests exercise both the default-off behavior and the optional web-server configuration. Mock AWS safety tests exercise approval and cancellation logic without contacting AWS. ShellCheck inspects Bash code for common quoting, control-flow, and portability mistakes. None of these local checks substitutes for AWS service-side validation or live resource verification.
 
 ## Deployment preflight
 
@@ -134,7 +149,7 @@ bash scripts/deploy.sh \
 
 ## Create and review the AWS change set
 
-The first AWS operation validates the template in the selected account and creates a non-executed CloudFormation change set. It does not create the VPC or networking resources.
+The first AWS operation validates the template in the selected account and creates a non-executed CloudFormation change set. It does not create the VPC, network, or EC2 resources. By default the change set contains the 17-resource network foundation; the optional web-server switch adds the four conditional web-workload resources.
 
 ```bash
 bash scripts/deploy.sh \
@@ -142,6 +157,15 @@ bash scripts/deploy.sh \
   --region "$AWS_REGION" \
   --expected-account-id YOUR_12_DIGIT_AWS_ACCOUNT_ID \
   --plan
+
+# Optional: include the EC2 web server in this plan (potentially billable).
+# Do not use this option unless the EC2, EBS, and public IPv4 costs are approved.
+bash scripts/deploy.sh \
+  --stack-name aws-network-foundation-001-prod \
+  --region "$AWS_REGION" \
+  --expected-account-id YOUR_12_DIGIT_AWS_ACCOUNT_ID \
+  --plan \
+  --with-web-server
 ```
 
 The script verifies the authenticated account, discovers two different available standard Availability Zones, validates the CloudFormation template in AWS, creates the change set without executing it, and prints the exact change-set ARN and selected Availability Zones. Review the complete change set before any release execution.
@@ -157,7 +181,7 @@ aws cloudformation describe-change-set \
   --output json
 ```
 
-The execution script accepts only an available initial CREATE change set that matches the approved account, Region, stack, three ownership tags, two distinct Availability Zone parameters, and exact 17-resource network foundation. It refuses modifications, replacements, deletions, or unexpected resource types.
+The execution script accepts only an available initial CREATE change set that matches the approved account, Region, stack, three ownership tags, two distinct Availability Zone parameters, and either the exact 17-resource network foundation or that same foundation plus all four optional web-server resources. It checks that the `EnableWebServer` parameter matches the actual change set resources and refuses modifications, replacements, deletions, unexpected resource types, and partial web-server resource sets. The full resource and parameter values must still be reviewed manually before execution.
 
 ### Important: remove an abandoned change set
 
@@ -211,7 +235,7 @@ bash scripts/verify-deployment.sh \
   --expected-account-id YOUR_12_DIGIT_AWS_ACCOUNT_ID
 ```
 
-It checks the deployed VPC, four subnet CIDRs and Availability Zone placement, route-table associations, the Internet Gateway attachment, private default routes, S3 Gateway Endpoint state and route-table associations, and deny-all workload security group. It also checks the CloudFormation resource inventory and ownership tags.
+It checks the deployed VPC, four subnet CIDRs and Availability Zone placement, route-table associations, Internet Gateway attachment, private default routes, S3 Gateway Endpoint state and route-table associations, and deny-all baseline workload security group. If the optional EC2 web server exists, it also checks that the instance is running in public subnet A, has a public IPv4 address, uses only its dedicated HTTP/HTTPS security group, requires IMDSv2, has an encrypted 8 GiB gp3 root volume, appears Online in Systems Manager, and returns the expected demonstration page over HTTP. It checks the CloudFormation resource inventory and ownership tags.
 
 ## Remove the deployed AWS network stack
 
@@ -245,7 +269,7 @@ A stack reaching `DELETE_COMPLETE` alone is not enough to certify cleanup: retai
 - Network resources carry release tags for targeted verification and cleanup.
 - Workload security group ingress and egress are both denied by default.
 - Private subnets have no general internet default route.
-- No compute or paid network appliance is created by this foundation.
+- No compute is created by default. The optional EC2 web server is separately selected during planning and has explicit EC2/EBS/public IPv4 costs.
 - Application-specific access rules and service controls must be reviewed and released with the consuming application.
 - The teardown script targets only the named stack after verifying its release ownership tags; unrelated account resources are out of scope.
 
@@ -272,10 +296,10 @@ See [SUPPORT.md](SUPPORT.md) for technical support and sponsorship information. 
 
 ## Delivery status
 
-- [x] Two-Availability-Zone CloudFormation network architecture authored.
+- [x] Two-Availability-Zone CloudFormation network foundation authored with an optional, default-disabled Amazon Linux 2023 EC2 web server.
 - [x] Ubuntu/Linux Bash deployment, change-set cancellation, verification, deletion, and residual-resource audit scripts authored.
 - [x] Account verification, change-set ownership checks, explicit execution approval, and interactive destructive-action gates authored.
-- [x] Structural and mock-AWS safety tests authored.
+- [x] Structural, optional-web-server configuration, and mock-AWS safety tests authored.
 - [ ] Current-source local test run and evidence refresh.
 - [ ] Successful GitHub-hosted CI run.
 - [ ] AWS CloudFormation service-side validation.
