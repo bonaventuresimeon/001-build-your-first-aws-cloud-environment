@@ -58,6 +58,8 @@ Checks executed on the Phamous Windows workstation on December 11, 2026:
 
 **Environment qualification:** these are real local test executions, but they were performed on Windows using Git for Windows Bash and Python 3.14.7. The workstation's WSL launcher cannot mount its missing Ubuntu virtual disk. Do not label these results as an Ubuntu/Linux-runner pass. The clean Linux verification gate remains open.
 
+The raw command summary, tool versions, exit codes, environment qualification, and limits are recorded in [the dated local validation evidence](../evidence/local-validation-20261211T0754Z.md).
+
 ## Continuous integration
 
 The latest observed GitHub Actions run is [run 47428124161](https://github.com/bonaventuresimeon/001-build-your-first-aws-cloud-environment/actions/runs/47428124161), against `main` commit `c66f60383a8ec1833c40169bb8c1034bec8e228a`. It concluded `failure` before a runner was assigned (`runner_id=0`, no workflow steps reported). The repository owner has reported an unpaid-billing restriction affecting Actions. The current work branch has not been pushed to `main`, a pull request has not been opened, and no new hosted workflow run has been triggered.
