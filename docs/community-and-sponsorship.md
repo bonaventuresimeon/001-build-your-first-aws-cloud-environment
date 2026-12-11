@@ -4,7 +4,7 @@ This file records the repository's discussion design and funding routes.
 
 ## GitHub Discussions
 
-<badge>Enabled and verified on December 11, 2026</badge>
+**Enabled and verified on December 11, 2026.**
 
 The repository Discussions feature is now enabled. GitHub's Discussions page shows these six built-in categories:
 
